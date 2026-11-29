@@ -1952,12 +1952,12 @@
     // The "All cards" list is shown in these groups (key lists must name HOME_CARDS keys; anything unlisted still shows, last).
     var CARD_GROUPS = [
         ['Work', 'Arbejde', ['work_hours', 'work_week', 'work_log']],
-        ['Day', 'Dagen', ['calendar', 'reminders', 'lists', 'weather', 'location', 'places', 'inbox', 'cycle', 'timer']],
+        ['Day', 'Dagen', ['calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer']],
         ['Training', 'Træning', ['train', 'training_program', 'progression']],
         ['Books', 'Regnskab', ['books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack']],
         ['Assistant', 'Assistent', ['scheduled_tasks', 'home', 'power_prices', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas']]
     ];
-    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'weather', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
+    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
     HOME_CARD_ORDER = HOME_CARD_ORDER.filter(function (k) { return HOME_CARDS[k]; });   // a key without a card can never break the pickers
     var homeCards = [];             // the chosen keys, in order ([] = the default rail, nothing opened at start)
     var homeCardsReady = null;      // resolves with homeCards once the saved setting is read
@@ -12246,10 +12246,11 @@
 
     // Resolve the device location on demand (cached for the session). Resolves to
     // null if unavailable/denied — the assistant then falls back to named places.
+    var LOCATION_ENABLED = false;   // the app never asks the browser for the device location (weather is off; places come from the location tracker)
     function getLocation() {
         // Short-lived cache: "I'm at home now" must not reuse a fix from across town.
         if (deviceLocation && Date.now() - deviceLocation.at < 120000) return Promise.resolve(deviceLocation);
-        if (!('geolocation' in navigator)) return Promise.resolve(null);
+        if (!LOCATION_ENABLED || !('geolocation' in navigator)) return Promise.resolve(null);
         return new Promise(function (resolve) {
             navigator.geolocation.getCurrentPosition(
                 function (pos) {
