@@ -169,7 +169,7 @@ $displayInitial = $displayName !== '' ? mb_strtoupper(mb_substr($displayName, 0,
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#15181d">
     <!-- Apply the saved look (theme + card size) before the stylesheet paints, so there's no flash of the defaults. -->
     <script>try{var t=localStorage.getItem('kachow-theme');if(t==='auto'){var dk=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;t=localStorage.getItem(dk?'kachow-theme-dark':'kachow-theme-light')||(dk?'aurora':'paper');}if(t){document.documentElement.setAttribute('data-theme',t);}var z=localStorage.getItem('kachow-card-size');if(z){document.documentElement.setAttribute('data-card-size',z);}var u=localStorage.getItem('kachow-ui-size');if(u){document.documentElement.setAttribute('data-ui-size',u);}}catch(e){}</script>
