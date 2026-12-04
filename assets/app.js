@@ -14556,4 +14556,28 @@
     renderExpenses = withBookHelpLast(renderExpenses, 'expenses');
     })();
 if (document.documentElement.hasAttribute('data-demo')) { window.kachowDemo = { renderCard: renderCard }; }
+
+    // The on-screen keyboard: the app is fitted to what is actually visible (visualViewport) and pinned to its top, so the header, the messages and the
+    // composer all stay on screen above the keyboard instead of the page being shoved up under the notch (iOS keeps the layout viewport full-height).
+    (function keyboardFit() {
+        var vv = window.visualViewport, root = document.documentElement;
+        if (!vv || !document.querySelector('.app') || root.hasAttribute('data-demo')) return;
+        var raf = 0;
+        function fit() {
+            raf = 0;
+            var atBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90;
+            root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+            root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+            var kb = window.innerHeight - vv.height > 120;
+            root.classList.toggle('kb-open', kb);
+            if (kb && (atBottom || !messages.querySelector('.msg'))) messages.scrollTop = atBottom ? messages.scrollHeight : 0;
+            if (window.scrollY) window.scrollTo(0, 0);
+        }
+        function schedule() { if (!raf) raf = requestAnimationFrame(fit); }
+        vv.addEventListener('resize', schedule);
+        vv.addEventListener('scroll', schedule);
+        window.addEventListener('scroll', function () { if (window.scrollY) window.scrollTo(0, 0); }, { passive: true });
+        root.classList.add('kb-fit');
+        fit();
+    })();
 })();

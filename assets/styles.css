@@ -3880,3 +3880,7 @@ button.att-add svg { width: 14px; height: 14px; }
 @media (prefers-reduced-motion: reduce) {
     .msg.msg-in, .card-panel, .suggestions .chip, .banner, .modal, .modal .modal-card, .ask-sheet, .ask-sheet .ask-box { animation: none !important; }
 }
+
+/* On-screen keyboard: the app is as tall as the VISIBLE area and pinned to its top (see keyboardFit in app.js). */
+html.kb-fit, html.kb-fit body { overflow: hidden; overscroll-behavior: none; }
+html.kb-fit .app { height: var(--vvh, 100dvh); transform: translateY(var(--vvt, 0px)); }
