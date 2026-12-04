@@ -3884,3 +3884,28 @@ button.att-add svg { width: 14px; height: 14px; }
 /* On-screen keyboard: the app is as tall as the VISIBLE area and pinned to its top (see keyboardFit in app.js). */
 html.kb-fit, html.kb-fit body { overflow: hidden; overscroll-behavior: none; }
 html.kb-fit .app { height: var(--vvh, 100dvh); transform: translateY(var(--vvt, 0px)); }
+
+/* ---- Chevrons are icons everywhere (were ▸ ▾ › characters) + the settings section header padding ---- */
+:root { --chev-r: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m9 6 6 6-6 6'/></svg>"); }
+.shop-checked > summary::before, .shop-checked[open] > summary::before,
+.di-details > summary::before, .di-details[open] > summary::before,
+.fb-tool > summary::before, .fb-tool[open] > summary::before,
+.sched-said > summary::before, .sched-said[open] > summary::before,
+.sched-more > summary::before, .sched-more[open] > summary::before,
+.set-group:not(.sg) > summary::before, .set-group:not(.sg)[open] > summary::before,
+.wk-details > summary::before, .wk-details[open] > summary::before {
+    content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 6px; vertical-align: -2px;
+    background: currentColor; -webkit-mask: var(--chev-r) center / contain no-repeat; mask: var(--chev-r) center / contain no-repeat;
+    transition: transform .2s; font-size: 0;
+}
+.shop-checked[open] > summary::before, .di-details[open] > summary::before, .fb-tool[open] > summary::before, .sched-said[open] > summary::before,
+.sched-more[open] > summary::before, .set-group:not(.sg)[open] > summary::before, .wk-details[open] > summary::before { transform: rotate(90deg); }
+.fb-chev { display: inline-flex; align-items: center; vertical-align: middle; }
+.fb-chev .ic { width: 12px; height: 12px; vertical-align: 0; }
+.wk-navbtn, .lp-nav, .cm-nav, .books-navbtn { display: inline-flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
+.wk-navbtn .ic, .lp-nav .ic, .cm-nav .ic, .books-navbtn .ic { width: 18px; height: 18px; vertical-align: 0; }
+.ic-trail { width: 1em; height: 1em; margin-left: .15em; vertical-align: -0.18em; }
+.sched-btn { display: inline-flex; align-items: center; justify-content: center; }
+.set-group.sg > .sg-head { padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.sg-tile .ic { margin: 0; vertical-align: 0; }
+.sg-chev .ic { margin: 0; vertical-align: 0; }

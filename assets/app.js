@@ -30,6 +30,9 @@
         t.innerHTML = icon(name, cls);
         return t.firstChild || document.createTextNode('');
     }
+    // Arrows are icons, not ‹ › characters (those sit on the font's baseline and never line up).
+    function chevBtn(b, dir) { b.innerHTML = icon(dir < 0 ? 'chevron-left' : 'chevron-right'); b.dataset.dir = String(dir); return b; }
+    function trailChev(el) { el.insertAdjacentHTML('beforeend', icon('chevron-right', 'ic-trail')); return el; }
     function setIconText(el, name, text) {
         el.textContent = '';
         if (name && ICONS[name]) el.appendChild(iconEl(name, 'ic-lead'));
@@ -658,21 +661,45 @@
     function animateDetails(d) {
         var sum = d.querySelector(':scope > summary');
         if (!sum || d.__anim) return false;
-        var opening = !d.open, startH = d.getBoundingClientRect().height, endH;
+        var opening = !d.open;
+        var inner = d.querySelector(':scope > .sg-body');   // a section with a body wrapper: only the body moves (the header never jumps)
+        if (inner) {
+            var dur = 280, a;
+            if (opening) {
+                d.open = true;
+                var h = inner.getBoundingClientRect().height;
+                inner.style.overflow = 'hidden';
+                a = inner.animate([{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }], { duration: dur, easing: EASE });
+            } else {
+                var h0 = inner.getBoundingClientRect().height;
+                d.classList.add('is-closing');
+                inner.style.overflow = 'hidden';
+                a = inner.animate([{ height: h0 + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+            }
+            d.__anim = a;
+            var fin = function () {
+                d.__anim = null;
+                inner.style.overflow = '';
+                if (!opening) { d.open = false; d.classList.remove('is-closing'); a.cancel(); }
+            };
+            a.onfinish = fin; a.oncancel = function () { d.__anim = null; inner.style.overflow = ''; };
+            return true;
+        }
+        var startH = d.getBoundingClientRect().height, endH;
         if (opening) { d.open = true; endH = d.getBoundingClientRect().height; }
         else { d.open = false; endH = d.getBoundingClientRect().height; d.open = true; d.classList.add('is-closing'); }
         if (Math.abs(endH - startH) < 2) { if (!opening) { d.open = false; d.classList.remove('is-closing'); } return true; }
         var keep = { o: d.style.overflow, b: d.style.boxSizing };
         d.style.overflow = 'hidden';
         d.style.boxSizing = 'border-box';
-        var a = d.animate([{ height: startH + 'px' }, { height: endH + 'px' }], { duration: Math.max(180, Math.min(340, 140 + Math.abs(endH - startH) * 0.35)), easing: EASE });
-        d.__anim = a;
+        var a2 = d.animate([{ height: startH + 'px' }, { height: endH + 'px' }], { duration: Math.max(180, Math.min(340, 140 + Math.abs(endH - startH) * 0.35)), easing: EASE });
+        d.__anim = a2;
         var done = function () {
             d.__anim = null;
             d.style.overflow = keep.o; d.style.boxSizing = keep.b;
             if (!opening) { d.open = false; d.classList.remove('is-closing'); }
         };
-        a.onfinish = done; a.oncancel = done;
+        a2.onfinish = done; a2.oncancel = done;
         return true;
     }
     document.addEventListener('click', function (e) {
@@ -687,10 +714,10 @@
     var pendingSlide = null, slideTimer = null;
     document.addEventListener('click', function (e) {
         if (REDUCED || !cardPanelBody || !e.target.closest) return;
-        var b = e.target.closest('.prog-seg-btn, .cm-view, .wk-navbtn, .loc-tab, .set-tab');
+        var b = e.target.closest('.prog-seg-btn, .cm-view, .wk-navbtn, .cm-nav, .lp-nav, .books-navbtn, .loc-tab, .set-tab');
         if (!b || !cardPanelBody.contains(b)) return;
         var dir = 0;
-        if (b.classList.contains('wk-navbtn')) dir = /[›>]/.test(b.textContent) ? 1 : -1;
+        if (b.dataset.dir) dir = Number(b.dataset.dir) || 0;
         else if (b.parentNode) {
             var sibs = Array.prototype.slice.call(b.parentNode.children), on = -1;
             sibs.forEach(function (x, i) { if (on < 0 && x.classList.contains('on')) on = i; });
@@ -2426,7 +2453,7 @@
         var allLists = document.createElement('button');
         allLists.type = 'button';
         allLists.className = 'sched-btn';
-        allLists.textContent = '‹ ' + daText('Lists', 'Lister');
+        allLists.textContent = ''; allLists.insertAdjacentHTML('beforeend', icon('chevron-left', 'ic-lead')); allLists.appendChild(document.createTextNode(daText('Lists', 'Lister')));
         allLists.title = daText('All lists — create, rename, delete', 'Alle lister — opret, omdøb, slet');
         allLists.addEventListener('click', openListsCard);
         head.appendChild(allLists);
@@ -3242,9 +3269,9 @@
         function money(v) { return String(v).replace(/^(-?)(\d+),/, function (m, sg, int) { return sg + int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ','; }); }
 
         var head = el('div', 'lp-head');
-        var prev = el('button', 'lp-nav'); prev.type = 'button'; prev.textContent = '‹'; prev.setAttribute('aria-label', daText('Previous year', 'Året før'));
+        var prev = el('button', 'lp-nav'); prev.type = 'button'; chevBtn(prev, -1); prev.setAttribute('aria-label', daText('Previous year', 'Året før'));
         prev.addEventListener('click', function () { lpFetch(wrap, '/api/loanpack.php?year=' + (card.year - 1)); });
-        var next = el('button', 'lp-nav'); next.type = 'button'; next.textContent = '›'; next.setAttribute('aria-label', daText('Next year', 'Året efter'));
+        var next = el('button', 'lp-nav'); next.type = 'button'; chevBtn(next, 1); next.setAttribute('aria-label', daText('Next year', 'Året efter'));
         next.disabled = !card.can_next;
         next.addEventListener('click', function () { lpFetch(wrap, '/api/loanpack.php?year=' + (card.year + 1)); });
         head.appendChild(prev); head.appendChild(el('div', 'lp-year', 'Regnskabspakke ' + card.year)); head.appendChild(next);
@@ -3497,10 +3524,10 @@
         var head = document.createElement('div');
         head.className = 'cm-head';
         var prev = document.createElement('button');
-        prev.type = 'button'; prev.className = 'cm-nav'; prev.textContent = '‹';
+        prev.type = 'button'; prev.className = 'cm-nav'; chevBtn(prev, -1);
         prev.setAttribute('aria-label', daText('Previous', 'Forrige'));
         var next = document.createElement('button');
-        next.type = 'button'; next.className = 'cm-nav'; next.textContent = '›';
+        next.type = 'button'; next.className = 'cm-nav'; chevBtn(next, 1);
         next.setAttribute('aria-label', daText('Next', 'Næste'));
         var title = document.createElement('div');
         title.className = 'plan-card-title cm-title';
@@ -4314,7 +4341,7 @@
          [daText('Home agent setup', 'Opsætning af hjemmeagent'), 'Show my home agent setup'],
          [daText('Radiator / lights gateway script', 'Gateway-script til radiatorer / lys'), 'Show my gateway script'],
          [daText('Sensor setup', 'Sensor-opsætning'), 'Show my sensor setup']].forEach(function (d) {
-            var b = setEl('button', 'sched-btn', d[0] + ' ›');
+            var b = trailChev(setEl('button', 'sched-btn', d[0]));
             b.type = 'button';
             b.addEventListener('click', function () { send(d[1]); });
             list.appendChild(b);
@@ -4332,13 +4359,13 @@
         row.appendChild(tg);
         panel.appendChild(row);
         var list = setEl('div', 'set-links');
-        var ins = setEl('button', 'sched-btn', daText('Insights (usage)', 'Indsigt (forbrug)') + ' ›');
+        var ins = trailChev(setEl('button', 'sched-btn', daText('Insights (usage)', 'Indsigt (forbrug)')));
         ins.type = 'button';
         ins.addEventListener('click', function () { var b = document.getElementById('insightsBtn'); if (b) b.click(); });
         list.appendChild(ins);
         [['feedback', daText('Reports', 'Rapporter')], ['dev_ideas', daText('Dev ideas', 'Udviklingsidéer')], ['recruiter', daText('Recruiter', 'Rekruttering')]].forEach(function (c) {
             if (!HOME_CARDS[c[0]]) return;
-            var b = setEl('button', 'sched-btn', c[1] + ' ›');
+            var b = trailChev(setEl('button', 'sched-btn', c[1]));
             b.type = 'button';
             b.addEventListener('click', function () { openHomeCard(c[0]); });
             list.appendChild(b);
@@ -7700,7 +7727,7 @@
 
         var head = document.createElement('div');
         head.className = 'fb-head';
-        head.innerHTML = '<span class="fb-chev" aria-hidden="true">›</span><span class="fb-id">#' + r.id + '</span>'
+        head.innerHTML = '<span class="fb-chev" aria-hidden="true">' + icon('chevron-right') + '</span><span class="fb-id">#' + r.id + '</span>'
             + '<span class="fb-from">' + progEsc(r.from || '') + '</span>'
             + '<span class="fb-status ' + progEsc(r.status || '') + '">' + progEsc(r.status || '') + '</span>'
             + '<span class="fb-when">' + progEsc(fbDate(r.when)) + '</span>';
@@ -9496,13 +9523,13 @@
         nav.className = 'books-nav';
         if (card.granularity !== 'all') {
             var prev = document.createElement('button');
-            prev.type = 'button'; prev.className = 'books-navbtn'; prev.textContent = '‹';
+            prev.type = 'button'; prev.className = 'books-navbtn'; chevBtn(prev, -1);
             prev.setAttribute('aria-label', daText('Previous period', 'Forrige periode'));
             prev.addEventListener('click', function () { booksFetch(wrap, card.granularity, (card.offset || 0) - 1); });
             var lbl = document.createElement('span');
             lbl.className = 'books-navlabel'; lbl.textContent = card.period_label || '';
             var next = document.createElement('button');
-            next.type = 'button'; next.className = 'books-navbtn'; next.textContent = '›';
+            next.type = 'button'; next.className = 'books-navbtn'; chevBtn(next, 1);
             next.setAttribute('aria-label', daText('Next period', 'Næste periode'));
             next.disabled = !card.can_next;
             next.addEventListener('click', function () { if (card.can_next) booksFetch(wrap, card.granularity, (card.offset || 0) + 1); });
@@ -9744,7 +9771,7 @@
             u.type = 'button';
             u.className = 'books-note books-note-link';
             u.title = daText('Show the full list', 'Vis hele listen');
-            u.textContent = daText('Owed to you (paid privately): ', 'Udlæg du har til gode: ') + fmtMoney(owed.total, cur) + ' (' + (owed.count || 0) + ') ›';
+            u.textContent = daText('Owed to you (paid privately): ', 'Udlæg du har til gode: ') + fmtMoney(owed.total, cur) + ' (' + (owed.count || 0) + ')'; trailChev(u);
             u.addEventListener('click', function () { openUdlaeg(); });
             m.appendChild(u);
         }
@@ -9923,13 +9950,13 @@
         var nav = document.createElement('div');
         nav.className = 'books-nav';
         var prev = document.createElement('button');
-        prev.type = 'button'; prev.className = 'books-navbtn'; prev.textContent = '‹';
+        prev.type = 'button'; prev.className = 'books-navbtn'; chevBtn(prev, -1);
         prev.setAttribute('aria-label', daText('Previous quarter', 'Forrige kvartal'));
         prev.addEventListener('click', function () { momsFetch(wrap, (card.offset || 0) - 1); });
         var lbl = document.createElement('span');
         lbl.className = 'books-navlabel'; lbl.textContent = card.period_label || '';
         var next = document.createElement('button');
-        next.type = 'button'; next.className = 'books-navbtn'; next.textContent = '›';
+        next.type = 'button'; next.className = 'books-navbtn'; chevBtn(next, 1);
         next.setAttribute('aria-label', daText('Next quarter', 'Næste kvartal'));
         next.disabled = !card.can_next;
         next.addEventListener('click', function () { if (card.can_next) momsFetch(wrap, (card.offset || 0) + 1); });
@@ -10282,12 +10309,12 @@
         nav.className = 'books-nav';
         if (card.granularity !== 'all') {
             var prev = document.createElement('button');
-            prev.type = 'button'; prev.className = 'books-navbtn'; prev.textContent = '‹';
+            prev.type = 'button'; prev.className = 'books-navbtn'; chevBtn(prev, -1);
             prev.setAttribute('aria-label', daText('Previous period', 'Forrige periode'));
             prev.addEventListener('click', function () { plFetch(wrap, card.granularity, (card.offset || 0) - 1); });
             var lbl = document.createElement('span'); lbl.className = 'books-navlabel'; lbl.textContent = card.period_label || '';
             var next = document.createElement('button');
-            next.type = 'button'; next.className = 'books-navbtn'; next.textContent = '›';
+            next.type = 'button'; next.className = 'books-navbtn'; chevBtn(next, 1);
             next.setAttribute('aria-label', daText('Next period', 'Næste periode'));
             next.disabled = !card.can_next;
             next.addEventListener('click', function () { if (card.can_next) plFetch(wrap, card.granularity, (card.offset || 0) + 1); });
@@ -10428,12 +10455,12 @@
         head.appendChild(title);
         var nav = document.createElement('div'); nav.className = 'books-nav';
         var prev = document.createElement('button');
-        prev.type = 'button'; prev.className = 'books-navbtn'; prev.textContent = '‹';
+        prev.type = 'button'; prev.className = 'books-navbtn'; chevBtn(prev, -1);
         prev.setAttribute('aria-label', daText('Previous year', 'Forrige år'));
         prev.addEventListener('click', function () { mileageFetch(wrap, (card.offset || 0) - 1); });
         var lbl = document.createElement('span'); lbl.className = 'books-navlabel'; lbl.textContent = card.period_label || '';
         var next = document.createElement('button');
-        next.type = 'button'; next.className = 'books-navbtn'; next.textContent = '›';
+        next.type = 'button'; next.className = 'books-navbtn'; chevBtn(next, 1);
         next.disabled = !card.can_next;
         next.setAttribute('aria-label', daText('Next year', 'Næste år'));
         next.addEventListener('click', function () { if (card.can_next) mileageFetch(wrap, (card.offset || 0) + 1); });
@@ -12013,9 +12040,9 @@
                 var nextA = wkStep(rk.kind, rk.a, 1);
                 var atNow = nextA > now0;
                 var go = function (dir) { wkLoad(wrap, card, wkBodyFor(rk.kind, wkStep(rk.kind, rk.a, dir), (card.query || {}).place)); };
-                var prevB = wkEl('button', 'wk-navbtn', '‹'); prevB.type = 'button'; prevB.setAttribute('aria-label', daText('Previous', 'Forrige'));
+                var prevB = wkEl('button', 'wk-navbtn'); chevBtn(prevB, -1); prevB.type = 'button'; prevB.setAttribute('aria-label', daText('Previous', 'Forrige'));
                 prevB.addEventListener('click', function () { go(-1); });
-                var nextB = wkEl('button', 'wk-navbtn', '›'); nextB.type = 'button'; nextB.setAttribute('aria-label', daText('Next', 'Næste'));
+                var nextB = wkEl('button', 'wk-navbtn'); chevBtn(nextB, 1); nextB.type = 'button'; nextB.setAttribute('aria-label', daText('Next', 'Næste'));
                 nextB.disabled = atNow;
                 nextB.addEventListener('click', function () { go(1); });
                 var loc = daText('en-GB', 'da-DK'), lbl;
