@@ -14589,13 +14589,15 @@ if (document.documentElement.hasAttribute('data-demo')) { window.kachowDemo = { 
     (function keyboardFit() {
         var vv = window.visualViewport, root = document.documentElement;
         if (!vv || !document.querySelector('.app') || root.hasAttribute('data-demo')) return;
-        var raf = 0, settle = 0, kbH = 0, TEXT = 'input, textarea, [contenteditable="true"]';
+        var raf = 0, settle = 0, offTimer = 0, kbH = 0, TEXT = 'input, textarea, [contenteditable="true"]';
         try { kbH = Number(localStorage.getItem('kachow.kbh')) || 0; } catch (e) { /* ignore */ }
         function fit() {
             raf = 0;
             var atBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 90;
             root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
-            root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+            // The page offset is compensated only once it has stopped moving: following iOS's own pan frame by frame made the whole app visibly chase it.
+            clearTimeout(offTimer);
+            offTimer = setTimeout(function () { root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px'); }, 250);
             var kb = window.innerHeight - vv.height > 120;
             root.classList.toggle('kb-open', kb);
             if (kb) {   // remember how tall the keyboard is, once it has stopped moving, so the next time the app can make room BEFORE iOS pans the page
@@ -14628,6 +14630,15 @@ if (document.documentElement.hasAttribute('data-demo')) { window.kachowDemo = { 
                 setTimeout(schedule, 400);
             }, 60);
         });
+        // Focus the message box ourselves WITHOUT letting iOS scroll / pan to it (the room above the keyboard is already made): no pan, nothing to slide.
+        // Only when it is not focused yet, so placing the caret in text you have typed still works.
+        if (input) {
+            input.addEventListener('touchend', function (e) {
+                if (document.activeElement === input || !e.cancelable) return;
+                e.preventDefault();
+                try { input.focus({ preventScroll: true }); } catch (err) { input.focus(); }
+            });
+        }
         root.classList.add('kb-fit');
         fit();
     })();
