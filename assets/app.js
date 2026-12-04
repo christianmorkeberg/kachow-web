@@ -8195,6 +8195,7 @@
         function row(t, isSystem) {
             var el = document.createElement('div');
             el.className = 'sched-row ' + t.status + (isSystem ? ' system' : '');
+            el.dataset.taskId = String(t.id);
             var head = document.createElement('div');
             head.className = 'sched-head';
             var name = document.createElement('div');
@@ -12854,6 +12855,10 @@
             openRoutineAsk(ask);
             return;
         }
+        if (convId && u.searchParams.get('sheet')) {   // a routine's notification: a small sheet with what it said + answer buttons (not the routine's whole conversation)
+            openNoticeSheet(p, convId, Number(u.searchParams.get('task')) || 0, u.searchParams.get('mood') || 'info', (u.searchParams.get('b') || '').split('|').filter(Boolean));
+            return;
+        }
         if (convId && convId === conversationId) {
             showNoticeBubble(p, false);
             return;
@@ -12986,6 +12991,89 @@
         }
         say(daText('Loading…', 'Henter…'), '', [], true);
         api('GET').then(show).catch(fail);
+    }
+
+    // What a tapped routine notification opens: the same small sheet as the Run / Skip one, filled with what the assistant wrote — a mood icon, the title, the
+    // text and (when it asked something) answer buttons. A button sends its label to the chat as the answer, with the notification stored as context, so the
+    // chat stays the one place to talk. "Routine" is a subtle link to the routines card (the old runs live there, not in your face).
+    function openNoticeSheet(note, convId, taskId, mood, buttons) {
+        closeAskSheet();
+        var title = (note && note.title) || '', body = (note && note.body) || '';
+        var wrap = document.createElement('div');
+        wrap.className = 'ask-sheet';
+        wrap.id = 'askSheet';
+        var box = document.createElement('div');
+        box.className = 'ask-box notice-box mood-' + (/^(ok|attention|idea)$/.test(mood) ? mood : 'info');
+        wrap.appendChild(box);
+        wrap.addEventListener('click', function (e) { if (e.target === wrap) closeAskSheet(); });
+        document.body.appendChild(wrap);
+        var ic = { ok: 'circle-check', attention: 'triangle-alert', idea: 'lightbulb' }[mood] || 'bell';
+        var h = document.createElement('div');
+        h.className = 'ask-title';
+        h.innerHTML = '<span class="notice-ic">' + icon(ic) + '</span>';
+        h.appendChild(document.createTextNode(title || daText('Notification', 'Besked')));
+        box.appendChild(h);
+        if (body) {
+            var p = document.createElement('div');
+            p.className = 'ask-sub notice-body';
+            body.split(/(https?:\/\/[^\s<>"']+)/).forEach(function (part, i) {
+                if (i % 2) { var a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part.replace(/^https?:\/\//, ''); p.appendChild(a); }
+                else p.appendChild(document.createTextNode(part));
+            });
+            box.appendChild(p);
+        }
+        var row = document.createElement('div');
+        row.className = 'ask-actions notice-actions';
+        function answer(label) {
+            if (busy) { toast(daText('One moment — still working.', 'Et øjeblik — jeg arbejder stadig.')); return; }
+            closeAskSheet();
+            if (!conversationIsWarm()) {                 // no live chat: a fresh one that opens with this notification
+                navGen++;
+                conversationId = null;
+                localStorage.removeItem(CONV_KEY);
+                resumeConversation = null;
+                clearSuggestions();
+                messages.innerHTML = '';
+                hidePanel();
+            }
+            showNoticeBubble(note, true);
+            send(label);
+        }
+        (buttons || []).forEach(function (label, i) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ask-btn' + (i === 0 ? ' primary' : '');
+            b.textContent = label;
+            b.addEventListener('click', function () { answer(label); });
+            row.appendChild(b);
+        });
+        var done = document.createElement('button');
+        done.type = 'button';
+        done.className = 'ask-btn';
+        done.textContent = buttons && buttons.length ? daText('Later', 'Senere') : daText('OK', 'OK');
+        done.addEventListener('click', closeAskSheet);
+        row.appendChild(done);
+        box.appendChild(row);
+        if (taskId) {
+            var more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'notice-more';
+            more.textContent = daText('Routine & past runs', 'Rutine og tidligere kørsler');
+            more.addEventListener('click', function () {
+                closeAskSheet();
+                openHomeCard('scheduled_tasks').then(function () {
+                    setTimeout(function () {
+                        var r = document.querySelector('.sched-row[data-task-id="' + taskId + '"]');
+                        if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); setTimeout(function () { r.classList.remove('flash'); }, 1800); }
+                    }, 250);
+                });
+            });
+            box.appendChild(more);
+        }
+        if (convId) {   // seeing the sheet is seeing the result: clear the banner / unread mark
+            fetch('/api/conversations.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'seen', id: convId }) })
+                .then(function () { refreshInboxCount(); }).catch(function () {});
+        }
     }
 
     function openRoutineAsk(requestId) {

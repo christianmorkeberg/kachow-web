@@ -3795,3 +3795,17 @@ body.card-full .home-plan-svg { max-height: calc(100vh - 220px); }
 /* the attach button on an expense / invoice card: a small flat button, not a full-width bold block */
 button.att-add { width: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
 button.att-add svg { width: 14px; height: 14px; }
+
+/* Routine notification sheet: mood icon, text, answer buttons (the assistant writes the content, this is the one design) */
+.notice-box .ask-title { align-items: center; }
+.notice-ic { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent-soft, rgba(74,144,217,.16)); color: var(--accent); flex: none; }
+.notice-ic .ic { width: 19px; height: 19px; }
+.notice-box.mood-ok .notice-ic { background: rgba(58,157,107,.18); color: #3a9d6b; }
+.notice-box.mood-attention .notice-ic { background: rgba(217,138,43,.2); color: #d98a2b; }
+.notice-box.mood-idea .notice-ic { background: rgba(224,180,40,.2); color: #c79a12; }
+.notice-body { white-space: pre-wrap; font-size: 15px; line-height: 1.45; color: var(--text); }
+.notice-body a { color: var(--accent); word-break: break-all; }
+.notice-actions { flex-wrap: wrap; }
+.notice-actions .ask-btn { flex: 1 1 28%; min-width: 0; }
+.notice-more { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 8px; }
+.sched-row.flash { outline: 2px solid var(--accent); outline-offset: 2px; transition: outline-color .3s; }

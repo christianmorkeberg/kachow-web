@@ -61,6 +61,19 @@ try {
             out(400, ['error' => 'A conversation id is required.']);
         }
 
+        if ($action === 'seen') {   // a notification's sheet was opened: that counts as seeing the result (the conversation itself is not loaded)
+            if ($conversations->ownerId($id) !== $userId) {
+                out(404, ['error' => 'Conversation not found.']);
+            }
+            try {
+                (new ScheduledTasks())->clearUnseenByConversation($userId, $id);
+                (new NotificationHistory())->markReadByUrl($userId, '/?conv=' . $id);
+            } catch (\Throwable $e) {
+                error_log('conversations.php seen: ' . $e->getMessage());
+            }
+            out(200, ['ok' => true]);
+        }
+
         if ($action === 'delete') {
             out(200, ['ok' => $conversations->delete($userId, $id)]);
         }
