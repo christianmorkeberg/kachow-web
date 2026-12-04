@@ -3840,8 +3840,9 @@
 
         var bar = setEl('div', 'set-tabs');
         SET_TABS.forEach(function (t) {
-            var b = setEl('button', 'cm-view' + (t[0] === tab ? ' on' : ''), daText(t[1], t[2]));
+            var b = setEl('button', 'cm-view set-tab' + (t[0] === tab ? ' on' : ''));
             b.type = 'button';
+            setIconText(b, { general: 'sliders-horizontal', accounts: 'user', people: 'users', notifications: 'bell', devices: 'layout-grid', developer: 'wrench' }[t[0]], daText(t[1], t[2]));
             b.addEventListener('click', function () {
                 try { localStorage.setItem(setTabKey, t[0]); } catch (e) { /* ignore */ }
                 buildSettings(wrap, card, t[0]);
@@ -3892,61 +3893,146 @@
                 })
                 .catch(function () { status.textContent = daText('Network error', 'Netværksfejl'); status.className = 'set-status is-err'; return null; });
         }
+        // ---- search + categories (each category a collapsible section with its own icon tile) ----
+        var META = {
+            assistant: ['sparkles', '#8b6fd6'], company: ['receipt', '#3a8fd9'], books: ['landmark', '#3a9d6b'], mileage: ['car', '#d98a2b'],
+            work: ['briefcase', '#4a6fa5'], location: ['map-pin', '#d9534f'], home: ['house', '#c79a12'], personal: ['user', '#d6598f'],
+            other: ['sliders-horizontal', '#7a7f85'], appearance: ['palette', '#e0709a'], startcards: ['layout-grid', '#2fa3a3']
+        };
+        var sections = [];   // {det, rows:[{el, hay}], hay, head}
+        var searchBox = setEl('div', 'sg-search');
+        searchBox.innerHTML = icon('search', 'sg-search-ic');
+        var q = document.createElement('input');
+        q.type = 'search'; q.className = 'sg-search-in'; q.autocomplete = 'off'; q.setAttribute('enterkeyhint', 'search');
+        q.placeholder = daText('Search settings…', 'Søg i indstillinger…');
+        searchBox.appendChild(q);
+        var qx = setEl('button', 'sg-search-x'); qx.type = 'button'; qx.innerHTML = icon('x'); qx.setAttribute('aria-label', daText('Clear', 'Ryd')); qx.hidden = true;
+        searchBox.appendChild(qx);
+        panel.appendChild(searchBox);
+        var none = setEl('div', 'sg-none', daText('No setting matches that.', 'Ingen indstilling matcher.'));
+        none.hidden = true;
+        var restore = null;   // open/closed state of the sections before a search started
+
+        function section(id, title, count, openIt) {
+            var meta = META[id] || META.other;
+            var det = setEl('details', 'set-group sg');
+            det.style.setProperty('--g', meta[1]);
+            if (openIt) det.open = true;
+            var sum = setEl('summary', 'sg-head');
+            var tile = setEl('span', 'sg-tile'); tile.innerHTML = icon(meta[0]);
+            var tx = setEl('span', 'sg-title'); tx.appendChild(setEl('b', null, title));
+            var sub = setEl('small', 'sg-sub'); tx.appendChild(sub);
+            var chev = setEl('span', 'sg-chev'); chev.innerHTML = icon('chevron-down');
+            sum.appendChild(tile); sum.appendChild(tx); sum.appendChild(chev);
+            det.appendChild(sum);
+            var body = setEl('div', 'sg-body');
+            det.appendChild(body);
+            var sec = { det: det, body: body, sub: sub, rows: [], total: count, title: title.toLowerCase() };
+            sections.push(sec);
+            return sec;
+        }
+        function updateSub(sec) {
+            var changed = sec.rows.filter(function (r) { return r.el.classList.contains('is-custom'); }).length;
+            sec.sub.textContent = sec.total ? sec.total + ' ' + (sec.total === 1 ? daText('setting', 'indstilling') : daText('settings', 'indstillinger')) + (changed ? ' · ' + changed + ' ' + daText('changed', 'ændret') : '') : '';
+        }
+
         (card.groups || []).forEach(function (g, gi) {
-            var det = setEl('details', 'set-group');
-            if (gi === 0) det.open = true;
-            det.appendChild(setEl('summary', null, daText(g.en, g.da)));
+            var sec = section(g.id, daText(g.en, g.da), (g.items || []).length, gi === 0);
             (g.items || []).forEach(function (it) {
-                var row = setEl('div', 'set-row' + (it.is_custom ? ' is-custom' : ''));
-                row.appendChild(setEl('div', 'set-label', it.label));
+                var row = setEl('div', 'set-row sr' + (it.is_custom ? ' is-custom' : ''));
                 var status = setEl('span', 'set-status');
+                var head = setEl('div', 'sr-head');
+                head.appendChild(setEl('div', 'sr-label', it.label));
+                var reset = setEl('button', 'sr-reset'); reset.type = 'button'; reset.innerHTML = icon('rotate-ccw') + '<span>' + daText('Reset', 'Nulstil') + '</span>';
+                reset.title = daText('Back to the default: ', 'Tilbage til standard: ') + (it.default || '—');
+                reset.addEventListener('click', function () { save(it, '', status, row).then(function (j) { if (j) reload(); }); });
+                head.appendChild(status);
+                head.appendChild(reset);
+                row.appendChild(head);
+                if (it.description) {
+                    var d = setEl('div', 'sr-desc', it.description);
+                    d.addEventListener('click', function () { d.classList.toggle('open'); });
+                    row.appendChild(d);
+                }
                 if (it.type === 'dial') {
                     buildPersonality(row, { level: it.value });
+                } else if (it.type === 'choice' && (it.choices || []).length <= 3) {
+                    var seg = setEl('div', 'sr-seg');
+                    (it.choices || []).forEach(function (c) {
+                        var b = setEl('button', 'sr-seg-b' + (String(c.value) === String(it.value) ? ' on' : ''), daText(c.en, c.da));
+                        b.type = 'button';
+                        b.addEventListener('click', function () {
+                            save(it, c.value, status, row).then(function (j) { if (j) seg.querySelectorAll('.sr-seg-b').forEach(function (x) { x.classList.toggle('on', x === b); }); updateSub(sec); });
+                        });
+                        seg.appendChild(b);
+                    });
+                    row.appendChild(seg);
                 } else {
                     var field;
                     if (it.type === 'choice') {
                         field = document.createElement('select');
-                        (it.choices || []).forEach(function (c) {
-                            var o = setEl('option', null, daText(c.en, c.da));
-                            o.value = c.value;
-                            field.appendChild(o);
-                        });
+                        (it.choices || []).forEach(function (c) { var o = setEl('option', null, daText(c.en, c.da)); o.value = c.value; field.appendChild(o); });
                         field.value = it.value;
-                        field.addEventListener('change', function () { save(it, field.value, status, row); });
+                        field.addEventListener('change', function () { save(it, field.value, status, row).then(function () { updateSub(sec); }); });
                     } else {
                         field = document.createElement(it.type === 'textarea' ? 'textarea' : 'input');
                         if (it.type === 'textarea') field.rows = 2; else field.type = 'text';
-                        if (it.type === 'number') field.inputMode = 'decimal';
+                        if (it.type === 'number') { field.inputMode = 'decimal'; row.classList.add('sr-short'); }
                         field.value = it.value;
                         field.placeholder = it.default || '';
-                        field.addEventListener('change', function () { save(it, field.value.trim(), status, row); });
+                        field.addEventListener('change', function () { save(it, field.value.trim(), status, row).then(function () { updateSub(sec); }); });
                     }
                     field.classList.add('set-field');
                     row.appendChild(field);
                 }
-                var foot = setEl('div', 'set-foot');
-                foot.appendChild(setEl('span', 'set-desc', it.description || ''));
-                var reset = setEl('button', 'set-reset', daText('Reset', 'Nulstil'));
-                reset.type = 'button';
-                reset.title = daText('Back to the default: ', 'Tilbage til standard: ') + (it.default || '—');
-                reset.addEventListener('click', function () { save(it, '', status, row).then(function (j) { if (j) reload(); }); });
-                foot.appendChild(reset);
-                foot.appendChild(status);
-                row.appendChild(foot);
-                det.appendChild(row);
+                sec.body.appendChild(row);
+                sec.rows.push({ el: row, hay: (it.label + ' ' + (it.description || '') + ' ' + it.key.replace(/_/g, ' ')).toLowerCase() });
             });
-            panel.appendChild(det);
+            updateSub(sec);
+            panel.appendChild(sec.det);
         });
         // The look and the start cards are settings too: shown here, written once (their own renderers).
-        var lookBox = setEl('details', 'set-group');
-        lookBox.appendChild(setEl('summary', null, daText('Appearance', 'Udseende')));
+        var lookSec = section('appearance', daText('Appearance', 'Udseende'), 0, false);
         var pair = themePair();
-        embedRendered(lookBox, renderAppearance, { kind: 'appearance', theme: themeChoice(), theme_dark: pair.dark, theme_light: pair.light });
-        panel.appendChild(lookBox);
-        var startBox = setEl('details', 'set-group');
-        startBox.appendChild(setEl('summary', null, daText('Start cards', 'Startkort')));
-        embedRendered(startBox, renderHomeCards, { kind: 'home_cards', chosen: homeCards.slice() });
-        panel.appendChild(startBox);
+        embedRendered(lookSec.body, renderAppearance, { kind: 'appearance', theme: themeChoice(), theme_dark: pair.dark, theme_light: pair.light });
+        lookSec.hay = 'appearance theme dark light look udseende tema mørk lys';
+        lookSec.sub.textContent = daText('Theme, light / dark', 'Tema, lys / mørk');
+        panel.appendChild(lookSec.det);
+        var startSec = section('startcards', daText('Start cards', 'Startkort'), 0, false);
+        embedRendered(startSec.body, renderHomeCards, { kind: 'home_cards', chosen: homeCards.slice() });
+        startSec.hay = 'start cards home screen startkort forside';
+        startSec.sub.textContent = daText('What opens at start', 'Hvad der åbner ved start');
+        panel.appendChild(startSec.det);
+        panel.appendChild(none);
+
+        function applySearch() {
+            var terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            qx.hidden = !terms.length;
+            if (terms.length && !restore) restore = sections.map(function (x) { return x.det.open; });
+            var any = false;
+            sections.forEach(function (sec, i) {
+                if (!terms.length) {
+                    sec.det.hidden = false;
+                    sec.rows.forEach(function (r) { r.el.hidden = false; });
+                    if (restore) sec.det.open = !!restore[i];
+                    return;
+                }
+                var titleHit = terms.every(function (t) { return (sec.title + ' ' + (sec.hay || '')).indexOf(t) !== -1; });
+                var hits = 0;
+                sec.rows.forEach(function (r) {
+                    var m = titleHit || terms.every(function (t) { return r.hay.indexOf(t) !== -1; });
+                    r.el.hidden = !m;
+                    if (m) hits++;
+                });
+                var show = hits > 0 || titleHit;
+                sec.det.hidden = !show;
+                if (show) { sec.det.open = true; any = true; }
+            });
+            if (!terms.length) restore = null;
+            none.hidden = !terms.length || any;
+        }
+        q.addEventListener('input', applySearch);
+        qx.addEventListener('click', function () { q.value = ''; applySearch(); q.focus(); });
     }
 
     function settingsAccounts(panel, card) {
