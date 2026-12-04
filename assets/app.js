@@ -217,7 +217,7 @@
         clearEmptyHint();
 
         const bubble = document.createElement('div');
-        bubble.className = 'msg ' + role;
+        bubble.className = 'msg ' + role + (bulkLoad || REDUCED ? '' : ' msg-in');
         if (role === 'assistant' && typeof html === 'string' && html) {
             // Server-rendered, HTML-escaped markdown (see Support\Markdown).
             bubble.innerHTML = html;
@@ -647,6 +647,75 @@
         document.body.appendChild(t);
         requestAnimationFrame(function () { t.classList.add('show'); });
         setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }, 2600);
+    }
+
+    // ---------- Motion: things open, close and slide instead of jumping (all of it off with "reduce motion") ----------
+    var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var bulkLoad = false;           // a whole conversation is being drawn: its messages appear at once, only live ones slide in
+    var EASE = 'cubic-bezier(.2,.8,.2,1)';
+
+    // Every <details> (settings categories, work-card details, diagnostics…) opens and folds with a height animation instead of snapping.
+    function animateDetails(d) {
+        var sum = d.querySelector(':scope > summary');
+        if (!sum || d.__anim) return false;
+        var opening = !d.open, startH = d.getBoundingClientRect().height, endH;
+        if (opening) { d.open = true; endH = d.getBoundingClientRect().height; }
+        else { d.open = false; endH = d.getBoundingClientRect().height; d.open = true; d.classList.add('is-closing'); }
+        if (Math.abs(endH - startH) < 2) { if (!opening) { d.open = false; d.classList.remove('is-closing'); } return true; }
+        var keep = { o: d.style.overflow, b: d.style.boxSizing };
+        d.style.overflow = 'hidden';
+        d.style.boxSizing = 'border-box';
+        var a = d.animate([{ height: startH + 'px' }, { height: endH + 'px' }], { duration: Math.max(180, Math.min(340, 140 + Math.abs(endH - startH) * 0.35)), easing: EASE });
+        d.__anim = a;
+        var done = function () {
+            d.__anim = null;
+            d.style.overflow = keep.o; d.style.boxSizing = keep.b;
+            if (!opening) { d.open = false; d.classList.remove('is-closing'); }
+        };
+        a.onfinish = done; a.oncancel = done;
+        return true;
+    }
+    document.addEventListener('click', function (e) {
+        if (REDUCED || !e.target.closest) return;
+        var sum = e.target.closest('summary');
+        if (!sum || !sum.parentElement || sum.parentElement.tagName !== 'DETAILS' || sum.parentElement.hasAttribute('data-noanim')) return;
+        if (e.target.closest('a, button, input, select, textarea, label') && e.target.closest('a, button, input, select, textarea, label') !== sum) return;   // a control inside the summary does its own thing
+        if (animateDetails(sum.parentElement)) e.preventDefault();
+    });
+
+    // Paging through something (Week / Month / Year, ‹ ›, tabs): the new content slides in from the side you went towards.
+    var pendingSlide = null, slideTimer = null;
+    document.addEventListener('click', function (e) {
+        if (REDUCED || !cardPanelBody || !e.target.closest) return;
+        var b = e.target.closest('.prog-seg-btn, .cm-view, .wk-navbtn, .loc-tab, .set-tab');
+        if (!b || !cardPanelBody.contains(b)) return;
+        var dir = 0;
+        if (b.classList.contains('wk-navbtn')) dir = /[›>]/.test(b.textContent) ? 1 : -1;
+        else if (b.parentNode) {
+            var sibs = Array.prototype.slice.call(b.parentNode.children), on = -1;
+            sibs.forEach(function (x, i) { if (on < 0 && x.classList.contains('on')) on = i; });
+            var i0 = sibs.indexOf(b);
+            dir = on < 0 || i0 === on ? 0 : (i0 > on ? 1 : -1);
+        }
+        pendingSlide = { dir: dir, at: Date.now() };
+    }, true);
+    function initPagingSlide() {
+        if (!cardPanelBody || !window.MutationObserver) return;
+        new MutationObserver(function () {
+            if (!pendingSlide) return;
+            clearTimeout(slideTimer);
+            slideTimer = setTimeout(function () {
+                var p = pendingSlide;
+                pendingSlide = null;
+                if (!p || Date.now() - p.at > 2500) return;
+                var root = cardPanelBody.firstElementChild;
+                if (!root) return;
+                Array.prototype.forEach.call(root.children, function (k) {
+                    if (k.matches('.prog-controls, .cm-views, .set-tabs, .wk-monthnav, .plan-card-title, .prog-seg')) return;
+                    k.animate([{ opacity: 0, transform: 'translateX(' + (p.dir * 26) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 270, easing: EASE });
+                });
+            }, 50);
+        }).observe(cardPanelBody, { childList: true, subtree: true });
     }
 
     // Tags a rendered message with its DB id (enabling "report to developer") and,
@@ -1157,6 +1226,7 @@
     // the running log.
     var cardPanel      = document.getElementById('cardPanel');
     var cardPanelBody  = document.getElementById('cardPanelBody');
+    initPagingSlide();
     var cardPanelTitle = document.getElementById('cardPanelTitle');
     var cardPanelSub   = document.getElementById('cardPanelSub');
     var panelKind      = null;
@@ -1445,8 +1515,26 @@
         setExpandIcon(!!on);
     }
 
+    // A copy of the panel slides away over the spot it left, so closing is not a snap (the real panel is reset at once, nothing waits for the animation).
+    function ghostClosePanel() {
+        if (REDUCED || cardPanel.hidden || cardPanel.getAttribute('data-state') === 'hidden') return;
+        try {
+            var r = cardPanel.getBoundingClientRect();
+            if (r.width < 40 || r.height < 20) return;
+            var full = cardPanel.getAttribute('data-full') === '1';
+            var g = cardPanel.cloneNode(true);
+            g.removeAttribute('id');
+            Array.prototype.forEach.call(g.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+            g.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;z-index:150;pointer-events:none;';
+            document.body.appendChild(g);
+            var a = g.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(' + (full ? 60 : 24) + 'px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+            a.onfinish = a.oncancel = function () { g.remove(); };
+        } catch (e) { /* no animation, the panel just closes */ }
+    }
+
     function hidePanel() {
         if (!cardPanel) return;
+        ghostClosePanel();
         setPanelFull(false);
         cardPanel.hidden = true;
         setPanelState('hidden');
@@ -1779,7 +1867,24 @@
         function toggleMin(e) {
             if (e) e.stopPropagation();
             if (cardPanel.getAttribute('data-full') === '1') return;   // full screen is never folded
-            setPanelState(cardPanel.getAttribute('data-state') === 'min' ? 'open' : 'min');
+            var goingMin = cardPanel.getAttribute('data-state') !== 'min';
+            var pbody = document.getElementById('cardPanelBody');
+            if (!REDUCED && pbody && !isDesktopLayout()) {
+                if (goingMin) {   // fold: the card shrinks away, then the state flips
+                    var h0 = pbody.getBoundingClientRect().height;
+                    pbody.style.overflow = 'hidden';
+                    var fold = pbody.animate([{ height: h0 + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+                    fold.onfinish = function () { setPanelState('min'); fold.cancel(); pbody.style.overflow = ''; };
+                    return;
+                }
+                setPanelState('open');   // unfold
+                var h1 = pbody.getBoundingClientRect().height;
+                pbody.style.overflow = 'hidden';
+                var unfold = pbody.animate([{ height: '0px', opacity: 0 }, { height: h1 + 'px', opacity: 1 }], { duration: 260, easing: EASE });
+                unfold.onfinish = unfold.oncancel = function () { pbody.style.overflow = ''; };
+                return;
+            }
+            setPanelState(goingMin ? 'min' : 'open');
         }
         // Desktop-only: expand the card canvas to the full viewport width (collapse the
         // chat rail) for large widgets, and back. The class does nothing on mobile.
@@ -12377,9 +12482,10 @@
         clearSuggestions();
         suggestionsEl = document.createElement('div');
         suggestionsEl.className = 'suggestions';
-        list.forEach(function (text) {
+        list.forEach(function (text, ci) {
             var b = document.createElement('button');
             b.type = 'button';
+            b.style.setProperty('--i', String(ci));
             b.className = 'chip suggestion-chip';
             b.textContent = text;
             b.addEventListener('click', function () { send(text); });
@@ -12674,6 +12780,7 @@
                 // Cards live in the panel now (the "current view"), not inline in the
                 // transcript — so restore just the most recent one for this chat.
                 var lastCard = null;
+                bulkLoad = true;
                 (data.messages || []).forEach(function (m) {
                     if (m.role === 'scheduled') {
                         addScheduledNote(m.content, (data.scheduled && data.scheduled.label) || '', m.at);
@@ -12688,6 +12795,7 @@
                         attachMessageMeta(urow, { id: m.id });
                     }
                 });
+                bulkLoad = false;
                 if (lastCard) presentCard(lastCard);
                 conversationId = id;
                 lastActivityAt = Date.now();
@@ -12996,7 +13104,11 @@
     // after a yes the result of the run ("the lights are off") — no card, no chat, and you are back where you were.
     function closeAskSheet() {
         var old = document.getElementById('askSheet');
-        if (old) old.remove();
+        if (!old) return;
+        if (REDUCED) { old.remove(); return; }
+        old.removeAttribute('id');                 // gone for everyone else at once; it only fades out
+        old.classList.add('is-closing');
+        setTimeout(function () { old.remove(); }, 200);
     }
     // A scheduled task's own question ("11 lights are on — turn them off?", notify_me's `offer`): the same small sheet. Run makes the calls the task stored
     // (the server does it in the background; the sheet polls until it has finished), so "run it" always means exactly what the notification offered.

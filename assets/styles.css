@@ -3856,3 +3856,27 @@ button.att-add svg { width: 14px; height: 14px; }
 .sr-seg { display: inline-flex; background: var(--panel-2, rgba(127,127,127,.12)); border-radius: 10px; padding: 3px; gap: 2px; max-width: 100%; }
 .sr-seg-b { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13.5px; padding: 7px 14px; border-radius: 8px; cursor: pointer; }
 .sr-seg-b.on { background: var(--accent); color: var(--accent-ink, #fff); font-weight: 600; }
+
+/* ---- Motion (2026-12-07): things slide / fade in; folds and closes are animated from app.js; all of it is off with "reduce motion" ---- */
+@keyframes fx-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes fx-right { from { opacity: 0; transform: translate(16px, 6px); } to { opacity: 1; transform: none; } }
+@keyframes fx-left { from { opacity: 0; transform: translate(-16px, 6px); } to { opacity: 1; transform: none; } }
+@keyframes fx-down { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx-sheet { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes fx-pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.msg.msg-in { animation: fx-left .3s cubic-bezier(.2,.8,.2,1) both; }
+.msg.user.msg-in { animation-name: fx-right; }
+.card-panel:not([hidden]) { animation: fx-up .34s cubic-bezier(.2,.8,.2,1); }
+.suggestions .chip { animation: fx-up .32s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.banner { animation: fx-down .3s cubic-bezier(.2,.8,.2,1); }
+.modal:not([hidden]) { animation: fx-fade .2s ease-out; }
+.modal:not([hidden]) .modal-card { animation: fx-pop .26s cubic-bezier(.2,.8,.2,1); }
+.ask-sheet { animation: fx-fade .2s ease-out; }
+.ask-sheet .ask-box { animation: fx-sheet .3s cubic-bezier(.2,.8,.2,1); }
+.ask-sheet.is-closing { opacity: 0; transition: opacity .2s ease-in; pointer-events: none; }
+.ask-sheet.is-closing .ask-box { transform: translateY(40px); transition: transform .2s ease-in; animation: none; }
+.set-group.sg.is-closing .sg-chev { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+    .msg.msg-in, .card-panel, .suggestions .chip, .banner, .modal, .modal .modal-card, .ask-sheet, .ask-sheet .ask-box { animation: none !important; }
+}
