@@ -11813,13 +11813,47 @@
         var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
         return { date: wkDateToIso(first), to: wkDateToIso(last), bucket: 'day', place: place || undefined };
     }
-    function wkLoad(wrap, card, body) {
+    // Tap a session's workplace: a row of the known workplaces (and a new one) under it. Both punches of the session move; the same view reloads.
+    function wkPlaceChooser(wrap, card, x, li) {
+        var open = li.nextSibling;
+        if (open && open.classList && open.classList.contains('wk-pick')) { open.parentNode.removeChild(open); return; }
+        Array.prototype.forEach.call(li.parentNode.querySelectorAll('.wk-pick'), function (n) { n.parentNode.removeChild(n); });
+        var row = wkEl('li', 'wk-pick');
+        var names = [];
+        (card.known_places || []).concat((card.places || []).map(function (p) { return p.place; })).forEach(function (n) {
+            if (n && names.indexOf(n) < 0) names.push(n);
+        });
+        function assign(name) {
+            var q = card.query || {};
+            var body = card.from && card.to
+                ? { date: card.from, to: card.to, bucket: card.bucket_word === 'month' ? 'month' : (card.bucket_word === 'week' ? 'week' : 'day'), place: q.place || undefined }
+                : { period: 'today', place: q.place || undefined };
+            body.action = 'set_place'; body.in_id = x.in_id; body.out_id = x.out_id || undefined; body.set_place = name;
+            wkLoad(wrap, card, body, true);
+        }
+        names.forEach(function (n) {
+            var b = wkEl('button', 'wk-pick-btn' + (n === x.place ? ' on' : ''), n);
+            b.type = 'button';
+            b.addEventListener('click', function () { if (n !== x.place) assign(n); else row.parentNode.removeChild(row); });
+            row.appendChild(b);
+        });
+        var more = wkEl('button', 'wk-pick-btn', daText('Other…', 'Andet…'));
+        more.type = 'button';
+        more.addEventListener('click', function () {
+            var v = window.prompt(daText('Workplace name', 'Navn på arbejdssted'), '');
+            if (v && v.trim()) assign(v.trim());
+        });
+        row.appendChild(more);
+        li.parentNode.insertBefore(row, li.nextSibling);
+    }
+    function wkLoad(wrap, card, body, keep) {
         wrap.classList.add('loading');
         fetch('/api/work-hours.php', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body)
         }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
             wrap.classList.remove('loading');
             if (res && res.card) {
+                if (keep) { res.card._sel = card._sel; res.card._hidden = card._hidden; res.card._open = card._open; }
                 buildWorkHours(wrap, res.card);
                 // Keep the once-a-minute refresh on the view just switched to.
                 if (panelKind === 'work_hours' && cardPanelBody.contains(wrap)) panelCard = res.card;
@@ -12317,12 +12351,20 @@
                     var li = wkEl('li', 'wk-sess' + (x.ongoing ? ' is-live' : ''));
                     var when = wkEl('span', 'wk-when');
                     when.appendChild(wkEl('span', 'wk-time', x.in + ' – ' + (x.out || (x.ongoing ? daText('now', 'nu') : '?'))));
-                    var where = wkEl('span', 'wk-where' + (x.place ? '' : ' is-none'));
+                    var canSet = !shared && card.query && x.in_id && !x.ongoing;
+                    var where = wkEl(canSet ? 'button' : 'span', 'wk-where' + (x.place ? '' : (canSet ? ' is-unset' : ' is-none')) + (canSet ? ' is-set' : ''));
                     if (x.place) {
                         var dot = wkEl('i', 'wk-sw');
                         dot.style.background = colorOf(x.place);
                         where.appendChild(dot);
                         where.appendChild(document.createTextNode(x.place));
+                    } else if (canSet) {
+                        where.appendChild(document.createTextNode(daText('Set workplace', 'Vælg arbejdssted')));
+                    }
+                    if (canSet) {
+                        where.type = 'button';
+                        where.title = daText('Change workplace', 'Skift arbejdssted');
+                        where.addEventListener('click', function (e) { e.stopPropagation(); wkPlaceChooser(wrap, card, x, li); });
                     }
                     when.appendChild(where);
                     li.appendChild(when);

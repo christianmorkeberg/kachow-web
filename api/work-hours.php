@@ -72,6 +72,24 @@ try {
         }
         out(200, ['ok' => true, 'message' => $kind === 'in' ? 'Clocked in' : 'Clocked out', 'duplicate' => (bool) ($res['duplicate'] ?? false), 'card' => $fresh]);
     }
+    // Tap a session's workplace to set it: both punches of the session move to that workplace (logged, so restore_change can undo it), then the same view comes back.
+    if (($in['action'] ?? '') === 'set_place') {
+        $inId  = (int) ($in['in_id'] ?? 0);
+        $outId = isset($in['out_id']) && (int) $in['out_id'] > 0 ? (int) $in['out_id'] : null;
+        $newPl = is_string($in['set_place'] ?? null) ? mb_substr(trim($in['set_place']), 0, 64) : '';
+        $was   = $inId > 0 ? $events->setSessionPlace($userId, $inId, $outId, $newPl !== '' ? $newPl : null) : null;
+        if ($was === null || $was === []) {
+            out(404, ['error' => 'No such session.']);
+        }
+        try {
+            (new \App\Data\ChangeLog())->record(
+                $userId, 'work_session', $inId, 'update',
+                ($was[0]['location'] ?? '—') . ' → ' . ($newPl !== '' ? $newPl : '—') . ' (workplace)', $was, null, 'work_card'
+            );
+        } catch (\Throwable $e) {
+            // The log is a convenience; the change itself is done.
+        }
+    }
     // Only the session lines for a stretch of days (a tapped bar whose lines the card does not carry).
     if (($in['only'] ?? '') === 'sessions' && $date('date') !== null) {
         $sum = $events->summary($userId, 'today', $date('date'), $place, $date('to') ?? $date('date'));

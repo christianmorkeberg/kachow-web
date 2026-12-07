@@ -3923,3 +3923,13 @@ html.kb-fit .app { height: var(--vvh, 100dvh); transform: translateY(var(--vvt, 
 button.work-place-total { font: inherit; font-size: 12px; cursor: pointer; transition: opacity .18s ease; }
 button.work-place-total.is-off { opacity: .45; text-decoration: line-through; }
 button.work-place-total:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Work card: tap a session's workplace to set or change it */
+button.wk-where.is-set { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; text-align: left; }
+button.wk-where.is-set:hover { color: var(--text); }
+button.wk-where.is-unset { color: var(--accent); border-bottom: 1px dashed currentColor; align-self: flex-start; }
+button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wk-pick { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 10px; list-style: none; }
+.wk-pick-btn { font: inherit; font-size: 12.5px; padding: 4px 10px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); cursor: pointer; }
+.wk-pick-btn:hover { border-color: var(--border-strong); }
+.wk-pick-btn.on { background: var(--accent-soft); border-color: var(--accent); }
