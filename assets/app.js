@@ -11984,6 +11984,18 @@
                     line.appendChild(wkEl('span', 'wk-balance-since', ' · ' + daText('today ', 'i dag ') + fm(b.today.worked) + daText(' of ', ' af ') + fm(b.today.target)));
                 }
                 balBox.appendChild(line);
+                if (b.period) {   // this period's own balance (week / month / year; days up to today) under the running one
+                    var rkp = wkRangeKind(card), plbl = '';
+                    if (rkp && rkp.kind === 'week') plbl = daText('Week ', 'Uge ') + wkIsoWeek(rkp.a);
+                    else if (rkp && rkp.kind === 'month') { plbl = rkp.a.toLocaleDateString(daText('en-GB', 'da-DK'), { month: 'long' }); plbl = plbl.charAt(0).toUpperCase() + plbl.slice(1); }
+                    else if (rkp && rkp.kind === 'year') plbl = String(rkp.a.getFullYear());
+                    else plbl = daText('This period', 'Perioden');
+                    var pl = wkEl('div', 'wk-balance wk-balance-period' + (b.period.minutes < 0 ? ' behind' : ''));
+                    pl.appendChild(wkEl('span', 'wk-balance-place', (card.balances.length > 1 && b.place ? b.place + ' · ' : '') + plbl));
+                    pl.appendChild(wkEl('b', null, b.period.label));
+                    pl.appendChild(document.createTextNode(' ' + (b.period.minutes < 0 ? daText('behind', 'bagud') : daText('ahead', 'foran'))));
+                    balBox.appendChild(pl);
+                }
             });
             wrap.appendChild(balBox);
         }

@@ -3909,3 +3909,6 @@ html.kb-fit .app { height: var(--vvh, 100dvh); transform: translateY(var(--vvt, 
 .set-group.sg > .sg-head { padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
 .sg-tile .ic { margin: 0; vertical-align: 0; }
 .sg-chev .ic { margin: 0; vertical-align: 0; }
+
+.wk-balances .wk-balance-period b { font-size: 14px; }
+.wk-balances .wk-balance-period { padding-bottom: 6px; }
