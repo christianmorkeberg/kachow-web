@@ -7538,22 +7538,42 @@
             return;
         }
 
+        // Workplaces switched off by tapping their chip: the bars, total and average count only the rest.
+        var hid = card.stacked ? (card._hidden || {}) : {};
+        var view = card;
+        if ((card.places || []).some(function (p) { return hid[p.place || '']; })) {
+            view = {};
+            for (var vk in card) view[vk] = card[vk];
+            view.bars = (card.bars || []).map(function (b) {
+                if (!b.split) return b;
+                var sp = b.split.map(function (m, si) { return card.places[si] && hid[card.places[si].place || ''] ? 0 : m; });
+                var mins = sp.reduce(function (t, m) { return t + (m || 0); }, 0);
+                var nb = {};
+                for (var bk in b) nb[bk] = b[bk];
+                nb.split = sp; nb.minutes = mins; nb.total = mins ? wchFmtMin(mins) : '0m';
+                return nb;
+            });
+            var vSum = view.bars.reduce(function (t, b) { return t + b.minutes; }, 0);
+            var vAct = view.bars.filter(function (b) { return b.minutes > 0; }).length;
+            view.total = wchFmtMin(vSum);
+            view.avg = wchFmtMin(vAct ? Math.round(vSum / vAct) : 0);
+        }
         var summary = document.createElement('div');
         summary.className = 'wch-summary';
-        summary.innerHTML = '<span class="wch-total">' + progEsc(card.total) + '</span>'
-            + '<span class="wch-avg">avg ' + progEsc(card.avg) + ' / ' + progEsc(card.bucket_word) + '</span>'
+        summary.innerHTML = '<span class="wch-total">' + progEsc(view.total) + '</span>'
+            + '<span class="wch-avg">avg ' + progEsc(view.avg) + ' / ' + progEsc(card.bucket_word) + '</span>'
             + '<span class="wch-range">' + progEsc(card.range || '') + '</span>';
         wrap.appendChild(summary);
 
         var chart = document.createElement('div');
         chart.className = 'wch-chart';
-        chart.innerHTML = wchBarsSvg(card);
+        chart.innerHTML = wchBarsSvg(view);
         wrap.appendChild(chart);
 
         var readout = document.createElement('div');
         readout.className = 'prog-readout';
         wrap.appendChild(readout);
-        wireWchTaps(chart, readout, card);
+        wireWchTaps(chart, readout, view);
 
         // Per-workplace breakdown chips (only when >1 labelled place) — doubles as the
         // legend for the stacked bars.
@@ -7561,9 +7581,20 @@
             var bd = document.createElement('div');
             bd.className = 'work-breakdown';
             card.places.forEach(function (p, pi) {
-                var chip = document.createElement('span');
-                chip.className = 'work-place-total';
+                var chip = document.createElement(card.stacked ? 'button' : 'span');
+                chip.className = 'work-place-total' + (hid[p.place || ''] ? ' is-off' : '');
                 if (card.stacked) {
+                    chip.type = 'button';
+                    chip.setAttribute('aria-pressed', hid[p.place || ''] ? 'false' : 'true');
+                    chip.addEventListener('click', function () {
+                        var h = card._hidden || (card._hidden = {}), key = p.place || '';
+                        if (h[key]) delete h[key];
+                        else {
+                            if (!card.places.some(function (q) { return !h[q.place || ''] && (q.place || '') !== key; })) { toast(daText('Keep at least one workplace showing.', 'Behold mindst ét arbejdssted.')); return; }
+                            h[key] = true;
+                        }
+                        buildWorkChart(wrap, card);
+                    });
                     var sw = document.createElement('span');
                     sw.className = 'chart-swatch';
                     sw.style.background = seriesColor(pi);
@@ -11943,9 +11974,29 @@
         var multi = places.length > 1;
         var placeIdx = {};
         places.forEach(function (p, i) { placeIdx[p.place || ''] = i; });
+        // Workplaces the user switched off by tapping them in the legend: everything below (bars, totals, sessions) counts only the rest.
+        var hid = multi ? (card._hidden || {}) : {};
+        var anyHid = places.some(function (p) { return hid[p.place || '']; });
+        var vTotal = card.total_minutes || 0;
+        if (anyHid) {
+            sessions = sessions.filter(function (x) { return !hid[x.place || '']; });
+            vTotal = places.reduce(function (s, p) { return s + (hid[p.place || ''] ? 0 : (p.minutes || 0)); }, 0);
+        }
+        function visBars(list) {
+            if (!anyHid) return list;
+            return list.map(function (b) {
+                if (!b.split) return b;
+                var sp = b.split.map(function (m, si) { return places[si] && hid[places[si].place || ''] ? 0 : m; });
+                var mins = sp.reduce(function (s, m) { return s + (m || 0); }, 0);
+                var nb = {};
+                for (var k in b) nb[k] = b[k];
+                nb.split = sp; nb.minutes = mins; nb.total = mins ? wchFmtMin(mins) : '0m';
+                return nb;
+            });
+        }
         function colorOf(name) { return multi ? seriesColor(placeIdx.hasOwnProperty(name) ? placeIdx[name] : 5) : 'var(--accent)'; }
 
-        var bars = wkBars(card, sessions);
+        var bars = visBars(wkBars(card, sessions));
         var multiDay = bars.length > 1 || (card.from && card.to && card.from !== card.to) || wkGroupByDay(sessions).keys.length > 1;
         // Do the carried sessions cover the whole range? (A long range carries only its latest bar's.)
         var sc = card.sessions_scope;
@@ -12070,7 +12121,7 @@
         var side = wkEl('div', 'work-side');
         var hero = wkEl('div', 'wk-hero');
         var total = wkEl('div', 'work-total');
-        total.innerHTML = wkTotalHtml(card.total_minutes, card.total);
+        total.innerHTML = wkTotalHtml(vTotal, anyHid ? wchFmtMin(vTotal) : card.total);
         total.setAttribute('aria-label', card.total || '');
         hero.appendChild(total);
         if (card.ongoing) {
@@ -12086,8 +12137,8 @@
         if (bars.length > 1) {
             var active = bars.filter(function (b) { return b.minutes > 0; }).length;
             var word = card.bucket_word || 'day';
-            var avgMin = active ? Math.round((card.total_minutes || 0) / active) : 0;
-            meta = active + ' ' + wkWord(word, active) + ' · ' + daText('avg ', 'gns. ') + (card.avg || wchFmtMin(avgMin)) + ' / ' + wkWord(word, 1)
+            var avgMin = active ? Math.round(vTotal / active) : 0;
+            meta = active + ' ' + wkWord(word, active) + ' · ' + daText('avg ', 'gns. ') + (!anyHid && card.avg ? card.avg : wchFmtMin(avgMin)) + ' / ' + wkWord(word, 1)
                 + (complete && sessions.length ? ' · ' + sessions.length + ' ' + daText(sessions.length === 1 ? 'session' : 'sessions', sessions.length === 1 ? 'session' : 'sessioner') : '');
         } else if (sessions.length && !multiDay) {
             var lastS = sessions[sessions.length - 1];
@@ -12151,23 +12202,42 @@
 
         // Split per workplace (only when there are several).
         if (multi) {
-            var sum = places.reduce(function (s, p) { return s + (p.minutes || 0); }, 0) || 1;
+            var sum = places.reduce(function (s, p) { return s + (hid[p.place || ''] ? 0 : (p.minutes || 0)); }, 0) || 1;
             var br = wkEl('div', 'wk-places');
             var stack = wkEl('div', 'wk-stack');
             var legend = wkEl('ul', 'wk-legend');
             places.forEach(function (p, i) {
-                var seg2 = wkEl('span');
-                seg2.style.flexGrow = String(Math.max(1, p.minutes || 0));
-                seg2.style.background = seriesColor(i);
-                seg2.title = (p.place || '—') + ' · ' + p.total;
-                stack.appendChild(seg2);
-                var li = wkEl('li');
+                var off = !!hid[p.place || ''];
+                if (!off) {
+                    var seg2 = wkEl('span');
+                    seg2.style.flexGrow = String(Math.max(1, p.minutes || 0));
+                    seg2.style.background = seriesColor(i);
+                    seg2.title = (p.place || '—') + ' · ' + p.total;
+                    stack.appendChild(seg2);
+                }
+                var li = wkEl('li', 'wk-leg' + (off ? ' is-off' : ''));
+                li.tabIndex = 0;
+                li.setAttribute('role', 'button');
+                li.setAttribute('aria-pressed', off ? 'false' : 'true');
+                li.title = (off ? daText('Show ', 'Vis ') : daText('Hide ', 'Skjul ')) + (p.place || '—');
                 var sw = wkEl('i', 'wk-sw');
                 sw.style.background = seriesColor(i);
                 li.appendChild(sw);
                 li.appendChild(wkEl('span', 'wk-name', p.place || '—'));
-                li.appendChild(wkEl('span', 'wk-pct', Math.round(100 * (p.minutes || 0) / sum) + '%'));
+                li.appendChild(wkEl('span', 'wk-pct', off ? '–' : Math.round(100 * (p.minutes || 0) / sum) + '%'));
                 li.appendChild(wkEl('span', 'wk-val', p.total));
+                var flip = function () {
+                    var h = card._hidden || (card._hidden = {}), key = p.place || '';
+                    if (h[key]) delete h[key];
+                    else {
+                        var left = places.filter(function (q) { return !h[q.place || ''] && (q.place || '') !== key; }).length;
+                        if (!left) { toast(daText('Keep at least one workplace showing.', 'Behold mindst ét arbejdssted.')); return; }
+                        h[key] = true;
+                    }
+                    buildWorkHours(wrap, card);
+                };
+                li.addEventListener('click', flip);
+                li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
                 legend.appendChild(li);
             });
             br.appendChild(stack);
@@ -12199,7 +12269,7 @@
         function sessionsFor(b) {
             if (inScope(b)) return sessions.filter(function (x) { return !x.date || (x.date >= b.from && x.date <= b.to); });
             var cached = card._cache && card._cache[b.from + '|' + b.to];
-            return cached ? cached.slice() : null;   // null = not loaded yet
+            return cached ? cached.filter(function (x) { return !hid[x.place || '']; }) : null;   // null = not loaded yet
         }
         function buildTile() {
             var ul = wkEl('ul', 'work-sessions');

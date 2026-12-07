@@ -3912,3 +3912,14 @@ html.kb-fit .app { height: var(--vvh, 100dvh); transform: translateY(var(--vvt, 
 
 .wk-balances .wk-balance-period b { font-size: 14px; }
 .wk-balances .wk-balance-period { padding-bottom: 6px; }
+
+/* Work card: legend entries toggle a workplace on/off */
+.wk-legend li.wk-leg { cursor: pointer; border-radius: 4px; padding: 2px 4px; margin: -2px -4px; transition: opacity .18s ease, background .15s ease; -webkit-tap-highlight-color: transparent; }
+.wk-legend li.wk-leg:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+.wk-legend li.wk-leg:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wk-legend li.wk-leg.is-off { opacity: .45; }
+.wk-legend li.wk-leg.is-off .wk-name { text-decoration: line-through; }
+.wk-legend li.wk-leg.is-off .wk-sw { background: transparent !important; box-shadow: inset 0 0 0 2px currentColor; }
+button.work-place-total { font: inherit; font-size: 12px; cursor: pointer; transition: opacity .18s ease; }
+button.work-place-total.is-off { opacity: .45; text-decoration: line-through; }
+button.work-place-total:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
