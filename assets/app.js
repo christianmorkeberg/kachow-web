@@ -4476,6 +4476,16 @@
                 loadLights();
             }).catch(function () { toast(daText('Network error.', 'Netværksfejl.')); loadLights(); });
         }
+        // A room's brightness slider: sets the room's dimmable lamps one by one. The room (group) call would switch every device in it on as well, smart plugs included.
+        function roomBrightness(room, v) {
+            room.on = true;
+            var dim = (room.lights || []).filter(function (l) { return l.dim; });
+            if (!dim.length) { send({ action: 'group', id: room.group_id, brightness: v, on: true }, loadLights); return; }
+            var left = dim.length;
+            dim.forEach(function (l) {
+                send({ action: 'light', id: l.id, brightness: v, on: true }, function () { if (--left === 0) loadLights(); });
+            });
+        }
         function later(key, fn, ms) { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms || 400); }
         // at most one send per `ms` while a slider / wheel is dragged, and always the final value
         function throttled(key, fn, ms) {
@@ -4918,7 +4928,7 @@
             if (room.group_id && room.brightness != null) {
                 var br = el('div', 'hp-bright');
                 br.appendChild(ic('sun'));
-                br.appendChild(range(1, 100, Math.max(1, room.brightness), 'home-room-range', null, function (v) { room.on = true; send({ action: 'group', id: room.group_id, brightness: v, on: true }, loadLights); }));
+                br.appendChild(range(1, 100, Math.max(1, room.brightness), 'home-room-range', null, function (v) { roomBrightness(room, v); }));
                 card.appendChild(br);
             }
             if (ts.length) {
@@ -5135,7 +5145,7 @@
                     box.appendChild(h);
                     if (room.group_id && room.brightness != null) {
                         box.appendChild(range(1, 100, Math.max(1, room.brightness), 'home-room-range',
-                            null, function (v) { room.on = true; send({ action: 'group', id: room.group_id, brightness: v, on: true }, loadLights); }));
+                            null, function (v) { roomBrightness(room, v); }));
                     }
                     var ts = thermosFor(room.name);
                     ts.forEach(function (t) { used[t.id] = true; });
