@@ -14744,6 +14744,16 @@ if (document.documentElement.hasAttribute('data-demo')) { window.kachowDemo = { 
             if (!kbH || !e.target.matches || !e.target.matches(TEXT) || root.classList.contains('kb-open')) return;
             root.style.setProperty('--vvh', Math.round(window.innerHeight - kbH) + 'px');
             root.style.setProperty('--vvt', '0px');
+            // The shrink was a prediction. If no keyboard really came (focus set from code, a hardware keyboard, a keyboard closed without a blur), take the
+            // space back instead of leaving the app squeezed into the top of the screen.
+            [700, 1600].forEach(function (ms) {
+                setTimeout(function () {
+                    if (window.innerHeight - vv.height > 120) return;
+                    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+                    root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+                    root.classList.remove('kb-open');
+                }, ms);
+            });
         });
         document.addEventListener('focusout', function () {
             setTimeout(function () {
@@ -14763,6 +14773,10 @@ if (document.documentElement.hasAttribute('data-demo')) { window.kachowDemo = { 
                 try { input.focus({ preventScroll: true }); } catch (err) { input.focus(); }
             });
         }
+        // Coming back to the app / rotating: re-measure (a keyboard that closed while away must not leave the app squeezed).
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { schedule(); setTimeout(schedule, 400); } });
+        window.addEventListener('pageshow', schedule);
+        window.addEventListener('orientationchange', function () { setTimeout(schedule, 300); });
         root.classList.add('kb-fit');
         fit();
     })();
