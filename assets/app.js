@@ -1853,6 +1853,7 @@
             case 'calendar_month': return 120000;                                     // Google
             case 'pl': case 'moms': case 'mileage': case 'bookkeeping': case 'loan_pack': return 90000;   // heavier sums
             case 'location_day': case 'feedback': return 60000;
+            case 'plug_power': return 5000;                                           // live: the plugs report every 10 s
             case 'work_hours': case 'work_chart': return workCardIsLive(card) ? 30000 : 60000;
         }
         return 30000;
