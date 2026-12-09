@@ -7657,6 +7657,46 @@
             + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtW(mx) + '</text>'
             + band + '<path class="pp-area" d="' + area + '"/><path class="pp-line" d="' + line + '"/>' + ticks + '</svg>';
     }
+    // Cost of one run by start time: one or several curves (kr by start time on a 15-minute grid), time of day along the bottom, the cheapest start marked.
+    function plugCostSvg(series, nowTs) {
+        var dims = chartDims(320, 140), W = dims[0], H = dims[1], padL = 6, padR = 6, padT = 14, padB = 20;
+        var t0 = Infinity, t1 = -Infinity, mx = 0.01;
+        series.forEach(function (sr) { sr.curve.forEach(function (c) { t0 = Math.min(t0, c[0]); t1 = Math.max(t1, c[0]); mx = Math.max(mx, c[1]); }); });
+        if (!isFinite(t0) || t1 <= t0) return '';
+        var iw = W - padL - padR, ih = H - padT - padB;
+        function X(t) { return padL + iw * (t - t0) / (t1 - t0); }
+        function Y(v) { return padT + ih - ih * v / mx; }
+        var out = '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">'
+            + '<line class="pp-grid" x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '"/>'
+            + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtKr(mx) + '</text>';
+        // x ticks every 3 local hours; a weekday where the day changes
+        var d = new Date(t0 * 1000); d.setMinutes(0, 0, 0); d.setHours(Math.ceil((d.getHours() + (t0 * 1000 > d.getTime() ? 1 : 0)) / 3) * 3);
+        for (var tt = d.getTime() / 1000; tt <= t1; tt += 3 * 3600) {
+            var dd = new Date(tt * 1000), hr = dd.getHours();
+            var lab = hr === 0 ? dd.toLocaleDateString(daText('en-GB', 'da-DK'), { weekday: 'short' }) : ('0' + hr).slice(-2);
+            out += '<line class="pp-tick' + (hr === 0 ? ' day' : '') + '" x1="' + X(tt).toFixed(1) + '" y1="' + padT + '" x2="' + X(tt).toFixed(1) + '" y2="' + Y(0) + '"/>'
+                + '<text class="pp-xlab" x="' + X(tt).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + lab + '</text>';
+        }
+        series.forEach(function (sr, si) {
+            var line = '';
+            sr.curve.forEach(function (c, i) { line += (i ? 'L' : 'M') + X(c[0]).toFixed(1) + ' ' + Y(c[1]).toFixed(1); });
+            if (series.length === 1) out += '<path class="pp-area" style="fill:' + sr.color + '" d="' + line + 'L' + X(sr.curve[sr.curve.length - 1][0]).toFixed(1) + ' ' + Y(0) + 'L' + X(sr.curve[0][0]).toFixed(1) + ' ' + Y(0) + 'Z"/>';
+            out += '<path class="pp-cline" style="stroke:' + sr.color + '" d="' + line + '"/>';
+        });
+        series.forEach(function (sr) {
+            var first = sr.curve[0];
+            out += '<circle class="pp-dot now" cx="' + X(first[0]).toFixed(1) + '" cy="' + Y(first[1]).toFixed(1) + '" r="3.2"/>';
+            if (sr.best != null) {
+                var bc = sr.curve.filter(function (c) { return c[0] === sr.best; })[0];
+                if (bc) out += '<circle class="pp-dot best" cx="' + X(bc[0]).toFixed(1) + '" cy="' + Y(bc[1]).toFixed(1) + '" r="4"/>';
+            }
+            if (sr.plan != null) {
+                var pc = sr.curve.filter(function (c) { return c[0] === sr.plan; })[0];
+                if (pc) out += '<circle class="pp-dot plan" cx="' + X(pc[0]).toFixed(1) + '" cy="' + Y(pc[1]).toFixed(1) + '" r="5"/>';
+            }
+        });
+        return out + '</svg>';
+    }
     function buildPlugProfile(wrap, card, selKey) {
         wrap.innerHTML = '';
         var head = wkEl('div', 'plan-card-title');
@@ -7670,17 +7710,44 @@
             wrap.appendChild(wkEl('div', 'prog-empty', daText('No appliance runs yet. A run is at least 10 minutes above 15 W — run the dryer, washer or dishwasher on its plug and it shows up here.', 'Ingen kørsler endnu. En kørsel er mindst 10 minutter over 15 W — kør tørretumbleren, vaskemaskinen eller opvaskeren på dens stikkontakt, så dukker den op her.')));
             return;
         }
+        if (selKey === undefined && plugs.length > 1) selKey = 'all';
+        var isAll = plugs.length > 1 && selKey === 'all';
         var sel = plugs.filter(function (p) { return p.plug === selKey; })[0] || plugs[0];
         if (plugs.length > 1) {
             var seg = wkEl('div', 'prog-seg plug-seg');
-            plugs.forEach(function (p) {
-                var b = wkEl('button', 'prog-seg-btn' + (p === sel ? ' on' : ''), p.label);
+            var tabs = [{ key: 'all', label: daText('All', 'Alle') }].concat(plugs.map(function (p) { return { key: p.plug, label: p.label }; }));
+            tabs.forEach(function (t) {
+                var on = t.key === 'all' ? isAll : (!isAll && t.key === sel.plug);
+                var b = wkEl('button', 'prog-seg-btn' + (on ? ' on' : ''), t.label);
                 b.type = 'button';
-                b.addEventListener('click', function () { if (p !== sel) buildPlugProfile(wrap, card, p.plug); });
+                b.addEventListener('click', function () { if (!on) buildPlugProfile(wrap, card, t.key); });
                 seg.appendChild(b);
             });
             wrap.appendChild(seg);
         }
+
+        if (isAll) {
+            // Every appliance's cost-by-start curve on one chart: when is the cheap time for each of them.
+            var ser = plugs.filter(function (p) { return (p.cost_curve || []).length; }).map(function (p, i) { return { label: p.label, curve: p.cost_curve, color: seriesColor(i), best: p.best && p.best.ts }; });
+            if (!ser.length) { wrap.appendChild(wkEl('div', 'plug-foot', daText('Hourly prices were not available, so no costs.', 'Timepriserne var ikke tilgængelige, så ingen priser.'))); return; }
+            wrap.appendChild(wkEl('div', 'pp-sub', daText('What one run costs, by start time', 'Hvad én kørsel koster, efter starttidspunkt')));
+            var allChart = wkEl('div', 'pp-chart');
+            allChart.innerHTML = plugCostSvg(ser, card.now);
+            wrap.appendChild(allChart);
+            var leg = wkEl('ul', 'wk-legend pp-legend');
+            plugs.forEach(function (p, i) {
+                var li = wkEl('li');
+                var sw = wkEl('i', 'wk-sw'); sw.style.background = seriesColor(i);
+                li.appendChild(sw);
+                li.appendChild(wkEl('span', 'wk-name', p.label));
+                li.appendChild(wkEl('span', 'wk-pct', p.best ? daText('best ', 'bedst ') + p.best.at.split(' ')[1] : '–'));
+                li.appendChild(wkEl('span', 'wk-val', p.best ? plugFmtKr(p.best.cost) : '–'));
+                leg.appendChild(li);
+            });
+            wrap.appendChild(leg);
+            return;
+        }
+
         var stats = wkEl('div', 'pp-stats');
         [[plugNum(sel.kwh, 2) + ' kWh', daText('typical run', 'typisk kørsel')], [plugDur(sel.typical_min), daText('takes', 'varer')], [plugFmtW(sel.peak_w), daText('peak', 'spids')],
          [String(sel.runs), daText(sel.runs === 1 ? 'run seen' : 'runs seen', sel.runs === 1 ? 'kørsel set' : 'kørsler set')]].forEach(function (x) {
@@ -7696,25 +7763,20 @@
         if (sel.runs < 3) wrap.appendChild(wkEl('div', 'plug-foot', daText('Based on ' + sel.runs + (sel.runs === 1 ? ' run' : ' runs') + ' so far — it gets more reliable with more.', 'Baseret på ' + sel.runs + (sel.runs === 1 ? ' kørsel' : ' kørsler') + ' indtil videre — bliver mere pålideligt med flere.')));
         else if (sel.runs > 1) wrap.appendChild(wkEl('div', 'plug-foot', daText('Line = the average run; the shaded band is the lowest to highest run.', 'Linjen er den gennemsnitlige kørsel; det skraverede felt er laveste til højeste kørsel.')));
 
-        // What one run costs when it starts now / at each hour ahead.
-        var st = sel.starts || [];
-        if (st.length) {
-            wrap.appendChild(wkEl('div', 'pp-sub', daText('Cost of one run by start time', 'Pris for én kørsel efter starttidspunkt')));
-            var mx = Math.max.apply(null, st.map(function (x) { return x.cost; }).concat([0.01]));
-            var bars = wkEl('div', 'pp-starts');
-            st.forEach(function (x) {
-                var col = wkEl('div', 'pp-start' + (sel.best && x.ts === sel.best.ts ? ' is-best' : '') + (x.label === 'now' ? ' is-now' : ''));
-                var bar = wkEl('i');
-                bar.style.height = Math.max(6, Math.round(100 * x.cost / mx)) + '%';
-                col.title = (x.label === 'now' ? daText('Now', 'Nu') : x.label + ':00') + ' · ' + plugFmtKr(x.cost);
-                col.appendChild(bar);
-                col.appendChild(wkEl('span', null, x.label === 'now' ? daText('now', 'nu') : x.label));
-                bars.appendChild(col);
-            });
-            wrap.appendChild(bars);
+        // What one run costs when it starts at each time step ahead: a curve, the cheapest start marked.
+        if ((sel.cost_curve || []).length) {
+            wrap.appendChild(wkEl('div', 'pp-sub', daText('What one run costs, by start time', 'Hvad én kørsel koster, efter starttidspunkt')));
+            var cc = wkEl('div', 'pp-chart');
+            cc.innerHTML = plugCostSvg([{ label: sel.label, curve: sel.cost_curve, color: 'var(--accent)', best: sel.best && sel.best.ts, plan: sel.plan && sel.plan.start && sel.plan.start.ts }], card.now);
+            wrap.appendChild(cc);
+            if (sel.plan) {
+                wrap.appendChild(wkEl('div', 'pp-best', sel.plan.start
+                    ? daText('Done by ' + sel.plan.finish_by + ': start ', 'Færdig inden ' + sel.plan.finish_by + ': start ') + sel.plan.start.at + ' · ' + plugFmtKr(sel.plan.start.cost) + (sel.plan.start.saving_pct > 0 ? ' (−' + sel.plan.start.saving_pct + '%)' : '')
+                    : daText('Nothing fits before ' + sel.plan.finish_by + '.', 'Intet passer inden ' + sel.plan.finish_by + '.')));
+            }
             if (sel.best) {
-                var save = sel.best.saving_pct, line = daText('Cheapest start: ', 'Billigste start: ') + sel.best.at + ' · ' + plugFmtKr(sel.best.cost);
-                if (sel.now_cost != null && save != null && save > 0) line += daText(' (now ', ' (nu ') + plugFmtKr(sel.now_cost) + ' · −' + save + '%)';
+                var line = daText('Cheapest start: ', 'Billigste start: ') + sel.best.at + ' · ' + plugFmtKr(sel.best.cost);
+                if (sel.now_cost != null && sel.best.saving_pct != null && sel.best.saving_pct > 0) line += daText(' (now ', ' (nu ') + plugFmtKr(sel.now_cost) + ' · −' + sel.best.saving_pct + '%)';
                 wrap.appendChild(wkEl('div', 'pp-best', line));
             }
         } else if (card.prices_ok === false) {

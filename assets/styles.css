@@ -3992,3 +3992,11 @@ html.kb-fit .card-panel-body { max-height: min(52vh, 460px, max(90px, calc(var(-
 .pp-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .pp-runs li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
 .pp-runs li span:first-child { flex: 1; }
+.pp-cline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pp-tick { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.pp-tick.day { stroke: var(--border-strong, var(--line)); stroke-dasharray: none; }
+.pp-dot { stroke: var(--bg); stroke-width: 1.5; }
+.pp-dot.now { fill: var(--muted); }
+.pp-dot.best { fill: var(--ok, #3a9d6b); }
+.pp-dot.plan { fill: none; stroke: var(--accent); stroke-width: 2; }
+.pp-legend { margin-top: 10px; }
