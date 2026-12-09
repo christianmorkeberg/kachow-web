@@ -32,4 +32,4 @@ if ($userId === null) {
     exit;
 }
 
-echo PlugScript::code('https://' . ($_SERVER['HTTP_HOST'] ?? 'assistant.kachow.dk'), $token), "\n";
+echo PlugScript::code('https://' . ($_SERVER['HTTP_HOST'] ?? 'assistant.kachow.dk'), $token), "\n", str_repeat("\n", 14);   // blank lines below the end, so on a phone the last lines of the script are not hidden under the browser's toolbar and can be selected
