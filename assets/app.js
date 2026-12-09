@@ -1747,6 +1747,11 @@
         return !!(a && cardPanelBody && cardPanelBody.contains(a) && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
     }
     function applyFresh(newCard, live) {
+        // The plug card updates its numbers in place: a redraw every few seconds made the card jump while typing in the composer.
+        if (live && newCard && newCard.kind === 'plug_power' && panelCard && panelCard.kind === 'plug_power') {
+            var pw = cardPanelBody.querySelector('.plug-card');
+            if (pw && plugPatch(pw, newCard)) { panelCard = newCard; railRecents.forEach(function (r) { if (r.kind === 'plug_power') r.card = newCard; }); return; }
+        }
         if (live) {
             if (userIsEditingInPanel()) return;
             var a = cardSig(newCard);
@@ -7473,8 +7478,39 @@
     function plugFmtW(w) { return w >= 1000 ? plugNum(w / 1000, 2) + ' kW' : Math.round(w) + ' W'; }
     function plugFmtKwh(k) { return k > 0 && k < 0.01 ? Math.round(k * 1000) + ' Wh' : plugNum(k, k >= 10 ? 1 : 2) + ' kWh'; }   // a few minutes of a plug is a few Wh: "0.00 kWh" would read as nothing
     function plugFmtKr(c) { return c == null ? '–' : plugNum(c, 2) + ' kr'; }
+    // The live refresh patches the numbers in place (same elements, no redraw), so the card never blinks or loses its scroll under your hands while you type.
+    function plugSig(card) { return (card.period || '') + '|' + (card.setup || '') + '|' + (card.total_cost == null ? 'n' : 'c') + '|' + (card.plugs || []).map(function (p) { return p.plug + (p.cost == null ? 'n' : 'c') + (p.bars || []).length; }).join(','); }
+    function plugPatch(wrap, card) {
+        var R = wrap._plugRefs;
+        if (!R || R.sig !== plugSig(card)) return false;
+        R.total.textContent = plugFmtKwh(card.total_kwh || 0);
+        if (R.cost) R.cost.textContent = plugFmtKr(card.total_cost);
+        R.now.textContent = daText('Drawing now ', 'Trækker nu ') + plugFmtW(card.live_watts || 0);
+        (card.plugs || []).forEach(function (p) {
+            var r = R.rows[p.plug];
+            if (!r) return;
+            var stale = p.age_s > 600;
+            r.li.classList.toggle('is-stale', stale);
+            r.dot.className = 'plug-dot' + (stale ? ' off' : (p.on === false ? ' idle' : ''));
+            r.w.textContent = stale ? daText('offline', 'offline') : (p.on === false ? daText('off', 'slukket') : plugFmtW(p.watts));
+            r.seen.textContent = plugSeen(p.age_s);
+            r.kwh.textContent = plugFmtKwh(p.kwh);
+            r.kr.textContent = plugFmtKr(p.cost);
+            var mx = Math.max.apply(null, (p.bars || []).map(function (b) { return b.k; }).concat([0.0001]));
+            (p.bars || []).forEach(function (b, i) {
+                var c = r.bars[i];
+                if (!c) return;
+                c.style.height = (b.k > 0 ? Math.max(6, Math.round(100 * b.k / mx)) : 3) + '%';
+                c.classList.toggle('is-empty', b.k <= 0);
+                c.title = b.l + ' · ' + plugFmtKwh(b.k);
+            });
+        });
+        return true;
+    }
+    function plugSeen(age) { return age < 90 ? daText('reporting now', 'melder nu') : (age < 3600 ? daText('last report ', 'sidste melding for ') + Math.round(age / 60) + daText(' min ago', ' min siden') : daText('last report ', 'sidste melding for ') + Math.round(age / 3600) + daText(' h ago', ' t siden')); }
     function buildPlugPower(wrap, card) {
         wrap.innerHTML = '';
+        wrap._plugRefs = null;
         var head = wkEl('div', 'plan-card-title');
         var ttl = wkEl('span', 'plug-title');
         setIconText(ttl, 'zap', daText('Plug power', 'Stikkontakter'));
@@ -7523,8 +7559,11 @@
         big.appendChild(wkEl('span', 'plug-big-n', plugFmtKwh(card.total_kwh || 0)));
         if (card.total_cost != null) big.appendChild(wkEl('span', 'plug-big-sub', plugFmtKr(card.total_cost)));
         sum.appendChild(big);
-        sum.appendChild(wkEl('div', 'plug-now', daText('Drawing now ', 'Trækker nu ') + plugFmtW(card.live_watts || 0)));
+        var nowEl = wkEl('div', 'plug-now', daText('Drawing now ', 'Trækker nu ') + plugFmtW(card.live_watts || 0));
+        sum.appendChild(nowEl);
         wrap.appendChild(sum);
+        var refs = { sig: plugSig(card), total: big.firstChild, cost: card.total_cost != null ? big.lastChild : null, now: nowEl, rows: {} };
+        wrap._plugRefs = refs;
 
         var list = wkEl('ul', 'plug-list');
         (card.plugs || []).forEach(function (p) {
@@ -7535,22 +7574,27 @@
             nm.appendChild(wkEl('i', 'plug-dot' + (stale ? ' off' : (p.on === false ? ' idle' : ''))));
             nm.appendChild(document.createTextNode(p.label));
             top.appendChild(nm);
-            top.appendChild(wkEl('span', 'plug-w', stale ? daText('offline', 'offline') : (p.on === false ? daText('off', 'slukket') : plugFmtW(p.watts))));
+            var wEl = wkEl('span', 'plug-w', stale ? daText('offline', 'offline') : (p.on === false ? daText('off', 'slukket') : plugFmtW(p.watts)));
+            top.appendChild(wEl);
             li.appendChild(top);
-            var seen = p.age_s < 90 ? daText('reporting now', 'melder nu') : (p.age_s < 3600 ? daText('last report ', 'sidste melding for ') + Math.round(p.age_s / 60) + daText(' min ago', ' min siden') : daText('last report ', 'sidste melding for ') + Math.round(p.age_s / 3600) + daText(' h ago', ' t siden'));
-            li.appendChild(wkEl('div', 'plug-seen', seen));
+            var seenEl = wkEl('div', 'plug-seen', plugSeen(p.age_s));
+            li.appendChild(seenEl);
             var mid = wkEl('div', 'plug-mid');
-            mid.appendChild(wkEl('span', null, plugFmtKwh(p.kwh)));
-            mid.appendChild(wkEl('span', 'muted', plugFmtKr(p.cost)));
+            var kwhEl = wkEl('span', null, plugFmtKwh(p.kwh)), krEl = wkEl('span', 'muted', plugFmtKr(p.cost));
+            mid.appendChild(kwhEl);
+            mid.appendChild(krEl);
             li.appendChild(mid);
             var mx = Math.max.apply(null, (p.bars || []).map(function (b) { return b.k; }).concat([0.0001]));
             var bars = wkEl('div', 'plug-bars' + ((p.bars || []).length > 12 ? ' dense' : ''));
+            var barEls = [];
             (p.bars || []).forEach(function (b) {
                 var c = wkEl('span', 'plug-bar' + (b.k <= 0 ? ' is-empty' : ''));
                 c.style.height = (b.k > 0 ? Math.max(6, Math.round(100 * b.k / mx)) : 3) + '%';
                 c.title = b.l + ' · ' + plugFmtKwh(b.k);
                 bars.appendChild(c);
+                barEls.push(c);
             });
+            refs.rows[p.plug] = { li: li, dot: nm.firstChild, w: wEl, seen: seenEl, kwh: kwhEl, kr: krEl, bars: barEls };
             li.appendChild(bars);
             // The x axis under the bars: every 6th hour for a day, each day for a week, every 5th day for a month (the last one always).
             var nb = (p.bars || []).length, step = card.bucket === 'hour' ? 6 : (nb <= 8 ? 1 : 5);
