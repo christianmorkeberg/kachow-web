@@ -7,7 +7,7 @@ declare(strict_types=1);
  * notification can open a fresh chat that already shows the relevant card. Own data
  * only. The `for` key comes from NotificationTypes::deepLink (`/?card=<key>`).
  *
- *   GET ?for=cycle | work_hours | work_week | work_log | feedback | power_prices | plug_power | weather | training_program  → { card }
+ *   GET ?for=cycle | work_hours | work_week | work_log | feedback | power_prices | plug_power | plug_profile | weather | training_program  → { card }
  */
 
 require __DIR__ . '/../bootstrap.php';
@@ -109,6 +109,14 @@ try {
             $card = $res['_render'] ?? null;
             if ($card === null) {
                 out(200, ['ok' => false, 'card' => null, 'error' => (string) ($res['error'] ?? 'No plug data.')]);
+            }
+            break;
+        case 'plug_profile':
+            // The card picker's "Appliance profiles": typical run of each white good on a smart plug, mapped onto the hourly price (the same card get_plug_profile shows).
+            $res  = (new \App\Tools\GetPlugProfile(new \App\Home\PlugPower(), new \App\Energy\PowerPrices(new \App\Energy\EnergiDataService())))->execute([], $userId);
+            $card = $res['_render'] ?? null;
+            if ($card === null) {
+                out(200, ['ok' => false, 'card' => null, 'error' => (string) ($res['error'] ?? $res['note'] ?? 'No appliance runs yet.')]);
             }
             break;
         case 'weather':

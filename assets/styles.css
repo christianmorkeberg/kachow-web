@@ -3967,3 +3967,28 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 /* With the keyboard up the app is only as tall as the visible area: an open card may not take more than what is left above the composer (it was a fixed 52vh of the FULL
    screen, so the composer was pushed out of view and iOS nudged the page on every keystroke). */
 html.kb-fit .card-panel-body { max-height: min(52vh, 460px, max(90px, calc(var(--vvh, 100dvh) - 250px))); }
+
+/* Appliance profiles card */
+.pp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.pp-stat { background: var(--panel-2); padding: 8px 10px; display: grid; gap: 2px; min-width: 0; }
+.pp-stat b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-stat span { font-size: 11px; color: var(--muted); }
+.pp-chart { margin: 4px 0 6px; }
+.pp-svg { width: 100%; height: auto; display: block; }
+.pp-grid { stroke: var(--line); stroke-width: 1; }
+.pp-ylab, .pp-xlab { font-size: 10px; fill: var(--muted); }
+.pp-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.pp-area { fill: var(--accent); opacity: .16; stroke: none; }
+.pp-band { fill: var(--accent); opacity: .1; stroke: none; }
+.pp-sub { margin: 14px 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.pp-starts { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
+.pp-start { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.pp-start i { display: block; width: 100%; background: var(--line); min-height: 3px; transition: height .3s ease; }
+.pp-start.is-now i { background: var(--muted); }
+.pp-start.is-best i { background: var(--ok, #3a9d6b); }
+.pp-start span { font-size: 9.5px; line-height: 1; color: var(--muted); }
+.pp-start.is-best span { color: var(--text); font-weight: 700; }
+.pp-best { margin-top: 8px; font-size: 13px; }
+.pp-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.pp-runs li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.pp-runs li span:first-child { flex: 1; }

@@ -944,6 +944,7 @@
     var TOOL_SPECIAL = {
         get_power_prices:     ['Checking electricity prices', 'Tjekker elpriserne'],
         get_plug_power:       ['Checking the plugs', 'Tjekker stikkontakterne'],
+        get_plug_profile:     ['Working out the appliance profiles', 'Regner apparaternes profiler ud'],
         get_current_weather:  ['Checking the weather', 'Tjekker vejret'],
         get_weather_forecast: ['Checking the forecast', 'Tjekker vejrudsigten'],
         get_emails:           ['Checking your inbox', 'Tjekker din indbakke'],
@@ -1276,6 +1277,7 @@
         chart:         ['chart-column', 'Chart'],
         power_prices:  ['zap', 'Electricity'],
         plug_power:    ['zap', 'Plug power'],
+        plug_profile:  ['zap', 'Appliance profiles'],
         work_log:      ['notebook-pen', 'Work log'],
         progression:   ['trending-up', 'Progression'],
         cycle:         ['moon', 'Cycle'],
@@ -1716,6 +1718,7 @@
             case 'cycle':           return '/api/card.php?for=cycle';
             case 'power_prices':    return '/api/card.php?for=power_prices';
             case 'plug_power':      return '/api/card.php?for=plug_power&period=' + enc(card.period || 'today');
+            case 'plug_profile':    return '/api/card.php?for=plug_profile';
             case 'training_program': return card.person ? null : '/api/card.php?for=training_program';
             case 'weather':         return card.refresh_url || null;     // the card says where its own place is (see GetCurrentWeather)
             case 'email_list':      return '/api/email-list.php?limit=' + enc(Math.min(25, (card.items || []).length || 12)) + (card.account_id ? '&account=' + enc(card.account_id) : '') + (card.query ? '&q=' + enc(card.query) : '');
@@ -2082,6 +2085,7 @@
         training_program: { kind: 'training_program', icon: 'dumbbell',    en: 'Training programme', da: 'Træningsprogram', load: cardFromUrl('/api/card.php?for=training_program', cardOrFail) },
         progression:     { kind: 'progression',    icon: 'trending-up',   en: 'Progress',        da: 'Fremgang',       load: function () { return postJson('/api/workout-progress.php', {}); } },
         plug_power:      { kind: 'plug_power',     icon: 'zap',           en: 'Plug power',      da: 'Stikkontakter',  load: cardFromUrl('/api/card.php?for=plug_power', cardOrFail) },
+        plug_profile:    { kind: 'plug_profile',   icon: 'zap',           en: 'Appliance profiles', da: 'Apparatprofiler', load: cardFromUrl('/api/card.php?for=plug_profile', cardOrFail) },
         power_prices:    { kind: 'power_prices',   icon: 'zap',           en: 'Power prices',    da: 'Elpriser',       load: cardFromUrl('/api/card.php?for=power_prices', cardOrFail) },
         settings:        { kind: 'settings',       icon: 'settings',      en: 'Settings',        da: 'Indstillinger',  load: cardFromUrl('/api/settings.php?card=1', cardOrFail) },
         appearance:      { kind: 'appearance',     icon: 'palette',       en: 'Appearance',      da: 'Udseende',       load: function () { var p = themePair(); return Promise.resolve({ kind: 'appearance', theme: themeChoice(), theme_dark: p.dark, theme_light: p.light }); } },
@@ -2097,9 +2101,9 @@
         ['Day', 'Dagen', ['calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer']],
         ['Training', 'Træning', ['train', 'training_program', 'progression']],
         ['Books', 'Regnskab', ['books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack']],
-        ['Assistant', 'Assistent', ['scheduled_tasks', 'home', 'power_prices', 'plug_power', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas']]
+        ['Assistant', 'Assistent', ['scheduled_tasks', 'home', 'power_prices', 'plug_power', 'plug_profile', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas']]
     ];
-    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'plug_power', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
+    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'plug_power', 'plug_profile', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
     HOME_CARD_ORDER = HOME_CARD_ORDER.filter(function (k) { return HOME_CARDS[k]; });   // a key without a card can never break the pickers
     var homeCards = [];             // the chosen keys, in order ([] = the default rail, nothing opened at start)
     var homeCardsReady = null;      // resolves with homeCards once the saved setting is read
@@ -2331,6 +2335,7 @@
         if (card.kind === 'chart') { renderChart(card); return; }
         if (card.kind === 'power_prices') { renderPowerPrices(card); return; }
         if (card.kind === 'plug_power') { renderPlugPower(card); return; }
+        if (card.kind === 'plug_profile') { renderPlugProfile(card); return; }
         if (card.kind === 'feedback') { renderFeedback(card); return; }
         if (card.kind === 'dev_ideas') { renderDevIdeas(card); return; }
         if (card.kind === 'scheduled_tasks') { renderScheduledTasks(card); return; }
@@ -7610,6 +7615,124 @@
         wrap.appendChild(wkEl('div', 'plug-foot', card.total_cost == null
             ? daText('Cost needs the hourly electricity prices, which were not available.', 'Prisen kræver de timevise elpriser, som ikke var tilgængelige.')
             : daText('Cost at the all-in hourly price incl. VAT.', 'Pris ved den samlede timepris inkl. moms.')));
+    }
+
+    // ---- Appliance profiles (kind 'plug_profile', from get_plug_profile) ---------------
+    // Per white good: the typical run (mean watts by minute, with the lowest / highest run as a band), its energy, and what one run costs if it starts now or at each
+    // hour ahead with the hourly electricity price (the cheapest start highlighted).
+    function renderPlugProfile(card) {
+        clearEmptyHint();
+        var wrap = wkEl('div', 'plan-card plug-card plug-prof');
+        buildPlugProfile(wrap, card);
+        messages.appendChild(wrap);
+        messages.scrollTop = messages.scrollHeight;
+    }
+    function plugDur(min) { return min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '') : min + 'm'; }
+    function plugProfileSvg(p) {
+        var dims = chartDims(320, 130), W = dims[0], H = dims[1], padL = 6, padR = 6, padT = 14, padB = 20;
+        var cv = p.curve || [], n = cv.length;
+        if (!n) return '';
+        var mx = Math.max.apply(null, cv.map(function (c) { return c.hi; }).concat([1]));
+        var iw = W - padL - padR, ih = H - padT - padB;
+        var span = (cv[n - 1].m + p.bucket_min) || 1;
+        function X(m) { return padL + iw * m / span; }
+        function Y(w) { return padT + ih - ih * w / mx; }
+        var top = '', bot = '', line = '';
+        cv.forEach(function (c, i) {
+            var x0 = X(c.m), x1 = X(c.m + p.bucket_min);
+            top += (i ? 'L' : 'M') + x0.toFixed(1) + ' ' + Y(c.hi).toFixed(1) + 'L' + x1.toFixed(1) + ' ' + Y(c.hi).toFixed(1);
+            line += (i ? 'L' : 'M') + x0.toFixed(1) + ' ' + Y(c.w).toFixed(1) + 'L' + x1.toFixed(1) + ' ' + Y(c.w).toFixed(1);
+        });
+        for (var i = n - 1; i >= 0; i--) {
+            bot += 'L' + X(cv[i].m + p.bucket_min).toFixed(1) + ' ' + Y(cv[i].lo).toFixed(1) + 'L' + X(cv[i].m).toFixed(1) + ' ' + Y(cv[i].lo).toFixed(1);
+        }
+        var band = p.runs > 1 ? '<path class="pp-band" d="' + top + bot + 'Z"/>' : '';
+        var area = line + 'L' + X(span).toFixed(1) + ' ' + Y(0).toFixed(1) + 'L' + X(0).toFixed(1) + ' ' + Y(0).toFixed(1) + 'Z';
+        var ticks = '', stepMin = span > 150 ? 60 : (span > 60 ? 30 : 15);
+        for (var m = 0; m <= span; m += stepMin) {
+            ticks += '<text class="pp-xlab" x="' + X(m).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (m === 0 ? 'start' : 'middle') + '">' + (m === 0 ? '0' : plugDur(m)) + '</text>';
+        }
+        return '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">'
+            + '<line class="pp-grid" x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '"/>'
+            + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtW(mx) + '</text>'
+            + band + '<path class="pp-area" d="' + area + '"/><path class="pp-line" d="' + line + '"/>' + ticks + '</svg>';
+    }
+    function buildPlugProfile(wrap, card, selKey) {
+        wrap.innerHTML = '';
+        var head = wkEl('div', 'plan-card-title');
+        var ttl = wkEl('span', 'plug-title');
+        setIconText(ttl, 'zap', daText('Appliance profiles', 'Apparatprofiler'));
+        head.appendChild(ttl);
+        head.appendChild(wkEl('span', 'plug-date', daText('last ', 'seneste ') + (card.days || 30) + daText(' days', ' dage')));
+        wrap.appendChild(head);
+        var plugs = card.plugs || [];
+        if (!plugs.length) {
+            wrap.appendChild(wkEl('div', 'prog-empty', daText('No appliance runs yet. A run is at least 10 minutes above 15 W — run the dryer, washer or dishwasher on its plug and it shows up here.', 'Ingen kørsler endnu. En kørsel er mindst 10 minutter over 15 W — kør tørretumbleren, vaskemaskinen eller opvaskeren på dens stikkontakt, så dukker den op her.')));
+            return;
+        }
+        var sel = plugs.filter(function (p) { return p.plug === selKey; })[0] || plugs[0];
+        if (plugs.length > 1) {
+            var seg = wkEl('div', 'prog-seg plug-seg');
+            plugs.forEach(function (p) {
+                var b = wkEl('button', 'prog-seg-btn' + (p === sel ? ' on' : ''), p.label);
+                b.type = 'button';
+                b.addEventListener('click', function () { if (p !== sel) buildPlugProfile(wrap, card, p.plug); });
+                seg.appendChild(b);
+            });
+            wrap.appendChild(seg);
+        }
+        var stats = wkEl('div', 'pp-stats');
+        [[plugNum(sel.kwh, 2) + ' kWh', daText('typical run', 'typisk kørsel')], [plugDur(sel.typical_min), daText('takes', 'varer')], [plugFmtW(sel.peak_w), daText('peak', 'spids')],
+         [String(sel.runs), daText(sel.runs === 1 ? 'run seen' : 'runs seen', sel.runs === 1 ? 'kørsel set' : 'kørsler set')]].forEach(function (x) {
+            var c = wkEl('div', 'pp-stat');
+            c.appendChild(wkEl('b', null, x[0]));
+            c.appendChild(wkEl('span', null, x[1]));
+            stats.appendChild(c);
+        });
+        wrap.appendChild(stats);
+        var chart = wkEl('div', 'pp-chart');
+        chart.innerHTML = plugProfileSvg(sel);
+        wrap.appendChild(chart);
+        if (sel.runs < 3) wrap.appendChild(wkEl('div', 'plug-foot', daText('Based on ' + sel.runs + (sel.runs === 1 ? ' run' : ' runs') + ' so far — it gets more reliable with more.', 'Baseret på ' + sel.runs + (sel.runs === 1 ? ' kørsel' : ' kørsler') + ' indtil videre — bliver mere pålideligt med flere.')));
+        else if (sel.runs > 1) wrap.appendChild(wkEl('div', 'plug-foot', daText('Line = the average run; the shaded band is the lowest to highest run.', 'Linjen er den gennemsnitlige kørsel; det skraverede felt er laveste til højeste kørsel.')));
+
+        // What one run costs when it starts now / at each hour ahead.
+        var st = sel.starts || [];
+        if (st.length) {
+            wrap.appendChild(wkEl('div', 'pp-sub', daText('Cost of one run by start time', 'Pris for én kørsel efter starttidspunkt')));
+            var mx = Math.max.apply(null, st.map(function (x) { return x.cost; }).concat([0.01]));
+            var bars = wkEl('div', 'pp-starts');
+            st.forEach(function (x) {
+                var col = wkEl('div', 'pp-start' + (sel.best && x.ts === sel.best.ts ? ' is-best' : '') + (x.label === 'now' ? ' is-now' : ''));
+                var bar = wkEl('i');
+                bar.style.height = Math.max(6, Math.round(100 * x.cost / mx)) + '%';
+                col.title = (x.label === 'now' ? daText('Now', 'Nu') : x.label + ':00') + ' · ' + plugFmtKr(x.cost);
+                col.appendChild(bar);
+                col.appendChild(wkEl('span', null, x.label === 'now' ? daText('now', 'nu') : x.label));
+                bars.appendChild(col);
+            });
+            wrap.appendChild(bars);
+            if (sel.best) {
+                var save = sel.best.saving_pct, line = daText('Cheapest start: ', 'Billigste start: ') + sel.best.at + ' · ' + plugFmtKr(sel.best.cost);
+                if (sel.now_cost != null && save != null && save > 0) line += daText(' (now ', ' (nu ') + plugFmtKr(sel.now_cost) + ' · −' + save + '%)';
+                wrap.appendChild(wkEl('div', 'pp-best', line));
+            }
+        } else if (card.prices_ok === false) {
+            wrap.appendChild(wkEl('div', 'plug-foot', daText('Hourly prices were not available, so no costs.', 'Timepriserne var ikke tilgængelige, så ingen priser.')));
+        }
+
+        if ((sel.recent || []).length) {
+            wrap.appendChild(wkEl('div', 'pp-sub', daText('Latest runs', 'Seneste kørsler')));
+            var ul = wkEl('ul', 'pp-runs');
+            sel.recent.forEach(function (r) {
+                var li = wkEl('li');
+                li.appendChild(wkEl('span', null, r.at));
+                li.appendChild(wkEl('span', 'muted', plugDur(r.minutes) + ' · ' + plugFmtW(r.peak_w)));
+                li.appendChild(wkEl('b', null, plugNum(r.kwh, 2) + ' kWh'));
+                ul.appendChild(li);
+            });
+            wrap.appendChild(ul);
+        }
     }
 
     // ---- Electricity price card (kind 'power_prices', from get_power_prices) -----------
