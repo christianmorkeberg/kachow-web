@@ -7470,7 +7470,7 @@
     }
     function plugNum(n, d) { return n.toFixed(d).replace('.', daText('.', ',')); }
     function plugFmtW(w) { return w >= 1000 ? plugNum(w / 1000, 2) + ' kW' : Math.round(w) + ' W'; }
-    function plugFmtKwh(k) { return plugNum(k, k >= 10 ? 1 : 2) + ' kWh'; }
+    function plugFmtKwh(k) { return k > 0 && k < 0.01 ? Math.round(k * 1000) + ' Wh' : plugNum(k, k >= 10 ? 1 : 2) + ' kWh'; }   // a few minutes of a plug is a few Wh: "0.00 kWh" would read as nothing
     function plugFmtKr(c) { return c == null ? '–' : plugNum(c, 2) + ' kr'; }
     function buildPlugPower(wrap, card) {
         wrap.innerHTML = '';
