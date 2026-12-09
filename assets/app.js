@@ -7697,7 +7697,28 @@
         });
         return out + '</svg>';
     }
-    function buildPlugProfile(wrap, card, selKey) {
+    // Cost-by-start overlay of several programmes / appliances: when is the cheap time for each of them.
+    function plugAllView(wrap, card, items) {
+        var ser = items.filter(function (it) { return (it.p.cost_curve || []).length; }).map(function (it, i) { return { label: it.label, curve: it.p.cost_curve, color: seriesColor(i), best: it.p.best && it.p.best.ts, plan: it.p.plan && it.p.plan.start && it.p.plan.start.ts }; });
+        if (!ser.length) { wrap.appendChild(wkEl('div', 'plug-foot', daText('Hourly prices were not available, so no costs.', 'Timepriserne var ikke tilgængelige, så ingen priser.'))); return; }
+        wrap.appendChild(wkEl('div', 'pp-sub', daText('What one run costs, by start time', 'Hvad én kørsel koster, efter starttidspunkt')));
+        var allChart = wkEl('div', 'pp-chart');
+        allChart.innerHTML = plugCostSvg(ser, card.now);
+        wrap.appendChild(allChart);
+        var leg = wkEl('ul', 'wk-legend pp-legend');
+        items.forEach(function (it, i) {
+            var p = it.p, li = wkEl('li');
+            var sw = wkEl('i', 'wk-sw'); sw.style.background = seriesColor(i);
+            li.appendChild(sw);
+            li.appendChild(wkEl('span', 'wk-name', it.label));
+            li.appendChild(wkEl('span', 'wk-pct', p.best ? daText('best ', 'bedst ') + p.best.at.split(' ')[1] : '–'));
+            li.appendChild(wkEl('span', 'wk-val', p.best ? plugFmtKr(p.best.cost) : '–'));
+            leg.appendChild(li);
+        });
+        wrap.appendChild(leg);
+    }
+    // selKey: a plug id or 'all'; progKey: a programme number or 'all' (several programmes of the selected plug overlaid).
+    function buildPlugProfile(wrap, card, selKey, progKey) {
         wrap.innerHTML = '';
         var head = wkEl('div', 'plan-card-title');
         var ttl = wkEl('span', 'plug-title');
@@ -7727,26 +7748,37 @@
         }
 
         if (isAll) {
-            // Every appliance's cost-by-start curve on one chart: when is the cheap time for each of them.
-            var ser = plugs.filter(function (p) { return (p.cost_curve || []).length; }).map(function (p, i) { return { label: p.label, curve: p.cost_curve, color: seriesColor(i), best: p.best && p.best.ts }; });
-            if (!ser.length) { wrap.appendChild(wkEl('div', 'plug-foot', daText('Hourly prices were not available, so no costs.', 'Timepriserne var ikke tilgængelige, så ingen priser.'))); return; }
-            wrap.appendChild(wkEl('div', 'pp-sub', daText('What one run costs, by start time', 'Hvad én kørsel koster, efter starttidspunkt')));
-            var allChart = wkEl('div', 'pp-chart');
-            allChart.innerHTML = plugCostSvg(ser, card.now);
-            wrap.appendChild(allChart);
-            var leg = wkEl('ul', 'wk-legend pp-legend');
-            plugs.forEach(function (p, i) {
-                var li = wkEl('li');
-                var sw = wkEl('i', 'wk-sw'); sw.style.background = seriesColor(i);
-                li.appendChild(sw);
-                li.appendChild(wkEl('span', 'wk-name', p.label));
-                li.appendChild(wkEl('span', 'wk-pct', p.best ? daText('best ', 'bedst ') + p.best.at.split(' ')[1] : '–'));
-                li.appendChild(wkEl('span', 'wk-val', p.best ? plugFmtKr(p.best.cost) : '–'));
-                leg.appendChild(li);
+            // Every programme of every appliance on one chart; a plug's name leads when it has several.
+            var items = [];
+            plugs.forEach(function (pl) {
+                pl.programmes.forEach(function (g) { items.push({ label: pl.programmes.length > 1 ? pl.label + ' · ' + g.label : pl.label, p: g }); });
             });
-            wrap.appendChild(leg);
+            plugAllView(wrap, card, items);
             return;
         }
+
+        var progs = sel.programmes || [];
+        var many = progs.length > 1;
+        if (many && progKey === undefined) progKey = String(progs[0].n);
+        var allProgs = many && progKey === 'all';
+        if (many) {
+            var pseg = wkEl('div', 'prog-seg plug-seg plug-pseg');
+            progs.map(function (g) { return { key: String(g.n), label: g.label + (g.other ? '' : ' · ' + plugDur(g.typical_min)) }; }).concat([{ key: 'all', label: daText('All', 'Alle') }]).forEach(function (t) {
+                var on = t.key === progKey;
+                var b = wkEl('button', 'prog-seg-btn' + (on ? ' on' : ''), t.label);
+                b.type = 'button';
+                b.addEventListener('click', function () { if (!on) buildPlugProfile(wrap, card, sel.plug, t.key); });
+                pseg.appendChild(b);
+            });
+            wrap.appendChild(pseg);
+        }
+        if (allProgs) {
+            plugAllView(wrap, card, progs.map(function (g) { return { label: g.label, p: g }; }));
+            return;
+        }
+        var sel0 = sel;
+        sel = progs.filter(function (g) { return String(g.n) === progKey; })[0] || progs[0];
+        sel.plug = sel0.plug;
 
         var stats = wkEl('div', 'pp-stats');
         [[plugNum(sel.kwh, 2) + ' kWh', daText('typical run', 'typisk kørsel')], [plugDur(sel.typical_min), daText('takes', 'varer')], [plugFmtW(sel.peak_w), daText('peak', 'spids')],

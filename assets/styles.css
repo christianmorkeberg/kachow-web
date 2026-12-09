@@ -3937,6 +3937,8 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 /* Plug power card */
 .plug-seg { display: flex; width: 100%; margin-bottom: 12px; }
 .plug-seg .prog-seg-btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.plug-pseg { margin-top: -4px; overflow-x: auto; }
+.plug-pseg .prog-seg-btn { font-size: 12px; }
 .plug-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .plug-big { display: flex; align-items: baseline; gap: 10px; }
 .plug-big-n { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
