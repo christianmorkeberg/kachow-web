@@ -3957,3 +3957,4 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .plug-bar { flex: 1 1 0; background: var(--accent); min-height: 2px; transition: height .3s ease; }
 .plug-bar.is-empty { background: var(--line); }
 .plug-foot { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.plug-seen { font-size: 12px; color: var(--muted); }

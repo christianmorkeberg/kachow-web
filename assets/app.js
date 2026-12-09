@@ -7525,6 +7525,8 @@
             top.appendChild(nm);
             top.appendChild(wkEl('span', 'plug-w', stale ? daText('offline', 'offline') : (p.on === false ? daText('off', 'slukket') : plugFmtW(p.watts))));
             li.appendChild(top);
+            var seen = p.age_s < 90 ? daText('reporting now', 'melder nu') : (p.age_s < 3600 ? daText('last report ', 'sidste melding for ') + Math.round(p.age_s / 60) + daText(' min ago', ' min siden') : daText('last report ', 'sidste melding for ') + Math.round(p.age_s / 3600) + daText(' h ago', ' t siden'));
+            li.appendChild(wkEl('div', 'plug-seen', seen));
             var mid = wkEl('div', 'plug-mid');
             mid.appendChild(wkEl('span', null, plugFmtKwh(p.kwh)));
             mid.appendChild(wkEl('span', 'muted', plugFmtKr(p.cost)));
