@@ -12698,12 +12698,17 @@
     }
 
     function autogrow() {
+        // Collapsing the box to 'auto' for a moment lets the areas above it grow, and their scroll positions (the chat, an open card) get clamped and do not come back:
+        // that was the jump with every keystroke while a card was open. Put them back where they were.
+        var keepM = messages ? messages.scrollTop : 0, keepP = cardPanelBody ? cardPanelBody.scrollTop : 0;
         input.style.height = 'auto';
         // scrollHeight is the content + padding; the box also has a border, so add it — otherwise an empty box is 2 px too short and shows a scrollbar
         var border = input.offsetHeight - input.clientHeight;
         var want = input.scrollHeight + border;
         input.style.height = Math.min(want, 140) + 'px';
         input.style.overflowY = want > 140 ? 'auto' : 'hidden';
+        if (messages && messages.scrollTop !== keepM) messages.scrollTop = keepM;
+        if (cardPanelBody && cardPanelBody.scrollTop !== keepP) cardPanelBody.scrollTop = keepP;
     }
 
     // Does this message plausibly need the device's location? (weather, "near me")
