@@ -7552,6 +7552,14 @@
                 bars.appendChild(c);
             });
             li.appendChild(bars);
+            // The x axis under the bars: every 6th hour for a day, each day for a week, every 5th day for a month (the last one always).
+            var nb = (p.bars || []).length, step = card.bucket === 'hour' ? 6 : (nb <= 8 ? 1 : 5);
+            var ax = wkEl('div', 'plug-axis' + (nb > 12 ? ' dense' : ''));
+            (p.bars || []).forEach(function (b, i) {
+                var lab = (i % step === 0 || (step > 1 && i === nb - 1 && (nb - 1) % step > 2)) ? (card.bucket === 'hour' ? ('0' + b.l).slice(-2) : b.l) : '';
+                ax.appendChild(wkEl('span', null, lab));
+            });
+            li.appendChild(ax);
             list.appendChild(li);
         });
         wrap.appendChild(list);
