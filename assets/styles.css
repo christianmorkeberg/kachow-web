@@ -3933,3 +3933,27 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .wk-pick-btn { font: inherit; font-size: 12.5px; padding: 4px 10px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); cursor: pointer; }
 .wk-pick-btn:hover { border-color: var(--border-strong); }
 .wk-pick-btn.on { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Plug power card */
+.plug-seg { display: flex; width: 100%; margin-bottom: 12px; }
+.plug-seg .prog-seg-btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.plug-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.plug-big { display: flex; align-items: baseline; gap: 10px; }
+.plug-big-n { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.plug-big-sub { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plug-now { font-size: 13px; color: var(--muted); }
+.plug-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.plug-row { background: var(--panel-2); padding: 10px 12px; display: grid; gap: 4px; }
+.plug-row.is-stale { opacity: .7; }
+.plug-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.plug-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; }
+.plug-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #3a9d6b); flex: none; }
+.plug-dot.idle { background: var(--muted); }
+.plug-dot.off { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+.plug-w { font-weight: 700; font-variant-numeric: tabular-nums; }
+.plug-mid { display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums; }
+.plug-bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin-top: 4px; }
+.plug-bars.dense { gap: 1px; }
+.plug-bar { flex: 1 1 0; background: var(--accent); min-height: 2px; transition: height .3s ease; }
+.plug-bar.is-empty { background: var(--line); }
+.plug-foot { margin-top: 10px; font-size: 12px; color: var(--muted); }

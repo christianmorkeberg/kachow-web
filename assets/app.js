@@ -943,6 +943,7 @@
     };
     var TOOL_SPECIAL = {
         get_power_prices:     ['Checking electricity prices', 'Tjekker elpriserne'],
+        get_plug_power:       ['Checking the plugs', 'Tjekker stikkontakterne'],
         get_current_weather:  ['Checking the weather', 'Tjekker vejret'],
         get_weather_forecast: ['Checking the forecast', 'Tjekker vejrudsigten'],
         get_emails:           ['Checking your inbox', 'Tjekker din indbakke'],
@@ -1274,6 +1275,7 @@
         work_chart:    ['chart-column', 'Work hours'],
         chart:         ['chart-column', 'Chart'],
         power_prices:  ['zap', 'Electricity'],
+        plug_power:    ['zap', 'Plug power'],
         work_log:      ['notebook-pen', 'Work log'],
         progression:   ['trending-up', 'Progression'],
         cycle:         ['moon', 'Cycle'],
@@ -1713,6 +1715,7 @@
             case 'recruiter':       return '/api/recruiter.php';
             case 'cycle':           return '/api/card.php?for=cycle';
             case 'power_prices':    return '/api/card.php?for=power_prices';
+            case 'plug_power':      return '/api/card.php?for=plug_power&period=' + enc(card.period || 'today');
             case 'training_program': return card.person ? null : '/api/card.php?for=training_program';
             case 'weather':         return card.refresh_url || null;     // the card says where its own place is (see GetCurrentWeather)
             case 'email_list':      return '/api/email-list.php?limit=' + enc(Math.min(25, (card.items || []).length || 12)) + (card.account_id ? '&account=' + enc(card.account_id) : '') + (card.query ? '&q=' + enc(card.query) : '');
@@ -2072,6 +2075,7 @@
         train:           { kind: 'train',          icon: 'dumbbell',      en: 'Train',           da: 'Træning',        load: cardFromUrl('/api/train.php', cardOrFail) },
         training_program: { kind: 'training_program', icon: 'dumbbell',    en: 'Training programme', da: 'Træningsprogram', load: cardFromUrl('/api/card.php?for=training_program', cardOrFail) },
         progression:     { kind: 'progression',    icon: 'trending-up',   en: 'Progress',        da: 'Fremgang',       load: function () { return postJson('/api/workout-progress.php', {}); } },
+        plug_power:      { kind: 'plug_power',     icon: 'zap',           en: 'Plug power',      da: 'Stikkontakter',  load: cardFromUrl('/api/card.php?for=plug_power', cardOrFail) },
         power_prices:    { kind: 'power_prices',   icon: 'zap',           en: 'Power prices',    da: 'Elpriser',       load: cardFromUrl('/api/card.php?for=power_prices', cardOrFail) },
         settings:        { kind: 'settings',       icon: 'settings',      en: 'Settings',        da: 'Indstillinger',  load: cardFromUrl('/api/settings.php?card=1', cardOrFail) },
         appearance:      { kind: 'appearance',     icon: 'palette',       en: 'Appearance',      da: 'Udseende',       load: function () { var p = themePair(); return Promise.resolve({ kind: 'appearance', theme: themeChoice(), theme_dark: p.dark, theme_light: p.light }); } },
@@ -2087,9 +2091,9 @@
         ['Day', 'Dagen', ['calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer']],
         ['Training', 'Træning', ['train', 'training_program', 'progression']],
         ['Books', 'Regnskab', ['books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack']],
-        ['Assistant', 'Assistent', ['scheduled_tasks', 'home', 'power_prices', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas']]
+        ['Assistant', 'Assistent', ['scheduled_tasks', 'home', 'power_prices', 'plug_power', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas']]
     ];
-    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
+    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'plug_power', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
     HOME_CARD_ORDER = HOME_CARD_ORDER.filter(function (k) { return HOME_CARDS[k]; });   // a key without a card can never break the pickers
     var homeCards = [];             // the chosen keys, in order ([] = the default rail, nothing opened at start)
     var homeCardsReady = null;      // resolves with homeCards once the saved setting is read
@@ -2320,6 +2324,7 @@
         if (card.kind === 'work_chart') { renderWorkChart(card); return; }
         if (card.kind === 'chart') { renderChart(card); return; }
         if (card.kind === 'power_prices') { renderPowerPrices(card); return; }
+        if (card.kind === 'plug_power') { renderPlugPower(card); return; }
         if (card.kind === 'feedback') { renderFeedback(card); return; }
         if (card.kind === 'dev_ideas') { renderDevIdeas(card); return; }
         if (card.kind === 'scheduled_tasks') { renderScheduledTasks(card); return; }
@@ -7451,6 +7456,94 @@
         buildChart(wrap, card);
         messages.appendChild(wrap);
         messages.scrollTop = messages.scrollHeight;
+    }
+
+    // ---- Smart-plug power card (kind 'plug_power', from get_plug_power) ----------------
+    // Per plug: its name, what it draws now, the energy / cost of the period and little bars (hours for a day, days for a week / month).
+    // Plugs are named by the assistant ("call that plug the dryer").
+    function renderPlugPower(card) {
+        clearEmptyHint();
+        var wrap = wkEl('div', 'plan-card plug-card');
+        buildPlugPower(wrap, card);
+        messages.appendChild(wrap);
+        messages.scrollTop = messages.scrollHeight;
+    }
+    function plugNum(n, d) { return n.toFixed(d).replace('.', daText('.', ',')); }
+    function plugFmtW(w) { return w >= 1000 ? plugNum(w / 1000, 2) + ' kW' : Math.round(w) + ' W'; }
+    function plugFmtKwh(k) { return plugNum(k, k >= 10 ? 1 : 2) + ' kWh'; }
+    function plugFmtKr(c) { return c == null ? '–' : plugNum(c, 2) + ' kr'; }
+    function buildPlugPower(wrap, card) {
+        wrap.innerHTML = '';
+        var head = wkEl('div', 'plan-card-title');
+        setIconText(head, 'zap', daText('Plug power', 'Stikkontakter'));
+        wrap.appendChild(head);
+
+        var seg = wkEl('div', 'prog-seg plug-seg');
+        [['today', 'Today', 'I dag'], ['yesterday', 'Yesterday', 'I går'], ['week', '7 days', '7 dage'], ['month', '30 days', '30 dage']].forEach(function (m) {
+            var b = wkEl('button', 'prog-seg-btn' + (m[0] === card.period ? ' on' : ''), daText(m[1], m[2]));
+            b.type = 'button';
+            b.addEventListener('click', function () {
+                if (m[0] === card.period) return;
+                wrap.classList.add('loading');
+                fetch('/api/card.php?for=plug_power&period=' + encodeURIComponent(m[0]), { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) {
+                        wrap.classList.remove('loading');
+                        if (j && j.card) {
+                            buildPlugPower(wrap, j.card);
+                            if (panelKind === 'plug_power' && cardPanelBody.contains(wrap)) panelCard = j.card;
+                        } else toast(daText('Could not load that period.', 'Kunne ikke hente den periode.'));
+                    }).catch(function () { wrap.classList.remove('loading'); toast(daText('Network error.', 'Netværksfejl.')); });
+            });
+            seg.appendChild(b);
+        });
+        wrap.appendChild(seg);
+
+        if (card.setup) {
+            wrap.appendChild(wkEl('div', 'prog-empty', card.setup === 'no_tables'
+                ? daText('Plug monitoring is not set up on the server yet.', 'Overvågning af stikkontakter er ikke sat op på serveren endnu.')
+                : daText('No plug has reported yet. Ask me for the plug script and put it on each plug.', 'Ingen stikkontakt har meldt sig endnu. Bed mig om stikkontakt-scriptet og læg det på hver stikkontakt.')));
+            return;
+        }
+
+        var sum = wkEl('div', 'plug-sum');
+        var big = wkEl('div', 'plug-big');
+        big.appendChild(wkEl('span', 'plug-big-n', plugFmtKwh(card.total_kwh || 0)));
+        if (card.total_cost != null) big.appendChild(wkEl('span', 'plug-big-sub', plugFmtKr(card.total_cost)));
+        sum.appendChild(big);
+        sum.appendChild(wkEl('div', 'plug-now', daText('Drawing now ', 'Trækker nu ') + plugFmtW(card.live_watts || 0)));
+        wrap.appendChild(sum);
+
+        var list = wkEl('ul', 'plug-list');
+        (card.plugs || []).forEach(function (p) {
+            var stale = p.age_s > 600;
+            var li = wkEl('li', 'plug-row' + (stale ? ' is-stale' : ''));
+            var top = wkEl('div', 'plug-top');
+            var nm = wkEl('span', 'plug-name');
+            nm.appendChild(wkEl('i', 'plug-dot' + (stale ? ' off' : (p.on === false ? ' idle' : ''))));
+            nm.appendChild(document.createTextNode(p.label));
+            top.appendChild(nm);
+            top.appendChild(wkEl('span', 'plug-w', stale ? daText('offline', 'offline') : (p.on === false ? daText('off', 'slukket') : plugFmtW(p.watts))));
+            li.appendChild(top);
+            var mid = wkEl('div', 'plug-mid');
+            mid.appendChild(wkEl('span', null, plugFmtKwh(p.kwh)));
+            mid.appendChild(wkEl('span', 'muted', plugFmtKr(p.cost)));
+            li.appendChild(mid);
+            var mx = Math.max.apply(null, (p.bars || []).map(function (b) { return b.k; }).concat([0.0001]));
+            var bars = wkEl('div', 'plug-bars' + ((p.bars || []).length > 12 ? ' dense' : ''));
+            (p.bars || []).forEach(function (b) {
+                var c = wkEl('span', 'plug-bar' + (b.k <= 0 ? ' is-empty' : ''));
+                c.style.height = (b.k > 0 ? Math.max(6, Math.round(100 * b.k / mx)) : 3) + '%';
+                c.title = b.l + ' · ' + plugFmtKwh(b.k);
+                bars.appendChild(c);
+            });
+            li.appendChild(bars);
+            list.appendChild(li);
+        });
+        wrap.appendChild(list);
+        wrap.appendChild(wkEl('div', 'plug-foot', card.total_cost == null
+            ? daText('Cost needs the hourly electricity prices, which were not available.', 'Prisen kræver de timevise elpriser, som ikke var tilgængelige.')
+            : daText('Cost at the all-in hourly price incl. VAT.', 'Pris ved den samlede timepris inkl. moms.')));
     }
 
     // ---- Electricity price card (kind 'power_prices', from get_power_prices) -----------
