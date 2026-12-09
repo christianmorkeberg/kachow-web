@@ -7476,7 +7476,18 @@
     function buildPlugPower(wrap, card) {
         wrap.innerHTML = '';
         var head = wkEl('div', 'plan-card-title');
-        setIconText(head, 'zap', daText('Plug power', 'Stikkontakter'));
+        var ttl = wkEl('span', 'plug-title');
+        setIconText(ttl, 'zap', daText('Plug power', 'Stikkontakter'));
+        head.appendChild(ttl);
+        // The date (or span of dates) the numbers below cover, small and quiet.
+        var df = card.from ? new Date(card.from + 'T12:00:00') : null, dt = card.to ? new Date(card.to + 'T12:00:00') : null;
+        if (df && dt && !isNaN(df.getTime()) && !isNaN(dt.getTime())) {
+            var loc = daText('en-GB', 'da-DK'), dm = { day: 'numeric', month: 'short' };
+            var rng = card.from === card.to
+                ? df.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' })
+                : df.toLocaleDateString(loc, dm) + ' – ' + dt.toLocaleDateString(loc, dm);
+            head.appendChild(wkEl('span', 'plug-date', rng));
+        }
         wrap.appendChild(head);
 
         var seg = wkEl('div', 'prog-seg plug-seg');
