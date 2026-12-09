@@ -3963,3 +3963,7 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .plug-axis { display: flex; gap: 3px; margin-top: 3px; }
 .plug-axis.dense { gap: 1px; }
 .plug-axis > span { flex: 1 1 0; min-width: 0; font-size: 10px; line-height: 1; color: var(--muted); text-align: center; white-space: nowrap; overflow: visible; font-variant-numeric: tabular-nums; }
+
+/* With the keyboard up the app is only as tall as the visible area: an open card may not take more than what is left above the composer (it was a fixed 52vh of the FULL
+   screen, so the composer was pushed out of view and iOS nudged the page on every keystroke). */
+html.kb-fit .card-panel-body { max-height: min(52vh, 460px, max(90px, calc(var(--vvh, 100dvh) - 250px))); }

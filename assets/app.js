@@ -12741,18 +12741,31 @@
             });
     }
 
+    // The composer box grows with what is typed. Measured on a hidden twin, never by collapsing the real box: collapsing it to 'auto' for a moment changed the layout of
+    // everything above it on every keystroke (iOS then nudged the page and put it back = a one-frame jump, worst with a tall card open).
+    var autogrowMirror = null;
     function autogrow() {
-        // Collapsing the box to 'auto' for a moment lets the areas above it grow, and their scroll positions (the chat, an open card) get clamped and do not come back:
-        // that was the jump with every keystroke while a card was open. Put them back where they were.
-        var keepM = messages ? messages.scrollTop : 0, keepP = cardPanelBody ? cardPanelBody.scrollTop : 0;
-        input.style.height = 'auto';
-        // scrollHeight is the content + padding; the box also has a border, so add it — otherwise an empty box is 2 px too short and shows a scrollbar
-        var border = input.offsetHeight - input.clientHeight;
-        var want = input.scrollHeight + border;
-        input.style.height = Math.min(want, 140) + 'px';
-        input.style.overflowY = want > 140 ? 'auto' : 'hidden';
-        if (messages && messages.scrollTop !== keepM) messages.scrollTop = keepM;
-        if (cardPanelBody && cardPanelBody.scrollTop !== keepP) cardPanelBody.scrollTop = keepP;
+        if (!autogrowMirror) {
+            autogrowMirror = document.createElement('textarea');
+            autogrowMirror.setAttribute('aria-hidden', 'true');
+            autogrowMirror.tabIndex = -1;
+            autogrowMirror.readOnly = true;
+            autogrowMirror.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;height:auto;min-height:0;max-height:none;overflow:hidden;resize:none;';
+            document.body.appendChild(autogrowMirror);
+        }
+        var cs = getComputedStyle(input), m = autogrowMirror;
+        ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textTransform', 'wordSpacing', 'textIndent',
+         'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+         'boxSizing', 'whiteSpace', 'overflowWrap', 'wordBreak', 'tabSize'].forEach(function (k) { m.style[k] = cs[k]; });
+        m.style.width = cs.width;
+        m.rows = 1;
+        m.value = input.value || '';
+        // scrollHeight is the content + padding; the box also has a border, so add it (otherwise an empty box is 2 px too short and shows a scrollbar)
+        var border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        var want = m.scrollHeight + (cs.boxSizing === 'border-box' ? border : 0);
+        var h = Math.min(want, 140) + 'px', ov = want > 140 ? 'auto' : 'hidden';
+        if (input.style.height !== h) input.style.height = h;
+        if (input.style.overflowY !== ov) input.style.overflowY = ov;
     }
 
     // Does this message plausibly need the device's location? (weather, "near me")
