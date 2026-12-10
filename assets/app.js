@@ -12692,89 +12692,6 @@ var worst = null;
     function wkSigned(m) { var a = Math.abs(m); return (m < 0 ? '−' : '+') + Math.floor(a / 60) + 'h ' + ('0' + (a % 60)).slice(-2) + 'm'; }
     function wkHM(m) { return Math.floor(m / 60) + 'h ' + ('0' + (m % 60)).slice(-2) + 'm'; }
 
-    function wkOverviewEl(card, bars) {
-        var box = wkEl('div', 'wk-ov');
-        var any = false;
-        var word = card.bucket_word || 'day';
-        // facts about the hours themselves
-        if (bars.length > 1) {
-            var act = bars.filter(function (b) { return b.minutes > 0; });
-            if (act.length) {
-                any = true;
-                var best = act.reduce(function (m, b) { return b.minutes > m.minutes ? b : m; }, act[0]);
-                var facts = wkEl('div', 'wk-ov-facts');
-                [[daText(word === 'day' ? 'Days worked' : (word === 'week' ? 'Weeks worked' : 'Months worked'), word === 'day' ? 'Arbejdsdage' : (word === 'week' ? 'Uger' : 'Måneder')), String(act.length)],
-                 [daText('Average', 'Gennemsnit'), wkHM(Math.round((card.total_minutes || 0) / act.length)) + ' / ' + wkWord(word, 1)],
-                 [daText('Longest', 'Længste'), wkHM(best.minutes) + ' · ' + (best.from && best.from === best.to ? wkDayLabel(best.from, best.sub || best.label).replace(/^[A-Za-zæøåÆØÅ]{2,4}\.? /, '') : (word === 'month' ? best.label : (best.sub || best.label)))]].forEach(function (f) {
-                    var c = wkEl('div', 'wk-ov-fact');
-                    c.appendChild(wkEl('b', null, f[1]));
-                    c.appendChild(wkEl('span', null, f[0]));
-                    facts.appendChild(c);
-                });
-                box.appendChild(facts);
-            }
-        }
-        var scopes = card.schedule && card.schedule.scopes;
-        (scopes || []).forEach(function (sc, si) {
-            any = true;
-            var blk = wkEl('div', 'wk-ov-scope');
-            if (sc.place || scopes.length > 1) blk.appendChild(wkEl('div', 'wk-ov-place', sc.place || daText('All workplaces', 'Alle arbejdssteder')));
-            var r = sc.range;
-            var grid = wkEl('div', 'wk-ov-grid');
-            [[daText('Worked', 'Arbejdet'), wkHM(r.worked), ''], [daText('Days off', 'Fridage'), wkHM(r.credited), ''], [daText('Target', 'Mål'), wkHM(r.target), ''],
-             [daText('Balance', 'Saldo'), wkSigned(r.balance), r.balance < 0 ? 'behind' : 'ahead']].forEach(function (g) {
-                var c = wkEl('div', 'wk-ov-cell ' + g[2]);
-                c.appendChild(wkEl('b', null, g[1]));
-                c.appendChild(wkEl('span', null, g[0]));
-                grid.appendChild(c);
-            });
-            blk.appendChild(grid);
-            var since = wkIsoToDate(sc.running.since);
-            blk.appendChild(wkEl('div', 'wk-ov-run' + (sc.running.balance < 0 ? ' behind' : ''),
-                daText('Running balance ', 'Løbende saldo ') + wkSigned(sc.running.balance) + (since ? ' · ' + daText('since ', 'siden ') + since.toLocaleDateString(daText('en-GB', 'da-DK'), { day: 'numeric', month: 'short', year: 'numeric' }) : '')));
-            // per bucket (a month's days are folded into weeks so the table stays short)
-            var rows = [];
-            if (bars.length > 1 && bars.every(function (b) { return b.sch && b.sch[si]; })) {
-                if (word === 'day' && bars.length > 8) {
-                    var byWeek = {};
-                    bars.forEach(function (b) {
-                        var d = wkIsoToDate(b.from), k = d ? wkIsoWeek(d) : b.from;
-                        var g = byWeek[k] || (byWeek[k] = { label: daText('W', 'U') + k, sub: '', from: b.from, to: b.to, worked: 0, credited: 0, target: 0 });
-                        g.to = b.to; g.worked += b.sch[si].worked; g.credited += b.sch[si].credited; g.target += b.sch[si].target;
-                    });
-                    Object.keys(byWeek).forEach(function (k) {
-                        var g = byWeek[k], a = wkIsoToDate(g.from), z = wkIsoToDate(g.to), lc = daText('en-GB', 'da-DK');
-                        g.sub = a && z ? a.toLocaleDateString(lc, { day: 'numeric' }) + '–' + z.toLocaleDateString(lc, { day: 'numeric', month: 'short' }) : '';
-                        rows.push(g);
-                    });
-                } else {
-                    bars.forEach(function (b) { rows.push({ label: String(b.label), sub: word === 'day' ? (b.sub || '') : '', worked: b.sch[si].worked, credited: b.sch[si].credited, target: b.sch[si].target }); });
-                }
-            }
-            rows = rows.filter(function (x) { return x.worked || x.credited || x.target; });
-            if (rows.length) {
-                var tb = wkEl('div', 'wk-ov-table');
-                var hd = wkEl('div', 'wk-ov-row wk-ov-head');
-                ['', daText('Worked', 'Arbejdet'), daText('Target', 'Mål'), daText('Balance', 'Saldo')].forEach(function (t) { hd.appendChild(wkEl('span', null, t)); });
-                tb.appendChild(hd);
-                rows.forEach(function (x) {
-                    var bal = x.worked + x.credited - x.target;
-                    var row = wkEl('div', 'wk-ov-row');
-                    var nm = wkEl('span', 'wk-ov-name', x.label);
-                    if (x.sub) nm.appendChild(wkEl('em', null, ' ' + x.sub));
-                    row.appendChild(nm);
-                    row.appendChild(wkEl('span', null, wkHM(x.worked + x.credited)));
-                    row.appendChild(wkEl('span', 'muted', wkHM(x.target)));
-                    row.appendChild(wkEl('span', 'wk-ov-bal ' + (bal < 0 ? 'behind' : 'ahead'), wkSigned(bal)));
-                    tb.appendChild(row);
-                });
-                blk.appendChild(tb);
-            }
-            box.appendChild(blk);
-        });
-        return any ? box : null;
-    }
-
     function renderWorkHours(card) {
         clearEmptyHint();
         var wrap = wkEl('div', 'plan-card work-card');
@@ -12841,68 +12758,32 @@ var worst = null;
         if (card.range && card.range !== card.title) head.appendChild(wkEl('div', 'wk-range', card.range));
         wrap.appendChild(head);
 
-        // Ahead / behind the work schedule, one line per workplace that has a schedule (counted from its start; never added together).
-        if (!shared && card.balances && card.balances.length) {
-            var balBox = wkEl('div', 'wk-balances');
-            card.balances.forEach(function (b) {
-                var line = wkEl('div', 'wk-balance' + (b.minutes < 0 ? ' behind' : ''));
-                if (b.place || card.balances.length > 1) line.appendChild(wkEl('span', 'wk-balance-place', b.place || daText('All', 'Alle')));
-                line.appendChild(wkEl('b', null, b.label));
-                line.appendChild(document.createTextNode(' ' + (b.minutes < 0 ? daText('behind schedule', 'bagud i forhold til planen') : daText('ahead of schedule', 'foran planen'))));
-                var sinceD = new Date(b.since + 'T12:00:00');
-                line.appendChild(wkEl('span', 'wk-balance-since', ' · ' + daText('since ', 'siden ') + (isNaN(sinceD.getTime()) ? b.since : sinceD.toLocaleDateString(daText('en-GB', 'da-DK'), { day: 'numeric', month: 'short' }))));
-                if (b.today && (b.today.target > 0 || b.today.worked > 0)) {   // today so far against today's full target (already in the number above)
-                    var fm = function (m) { return Math.floor(m / 60) + 'h ' + ('0' + (m % 60)).slice(-2) + 'm'; };
-                    line.appendChild(wkEl('span', 'wk-balance-since', ' · ' + daText('today ', 'i dag ') + fm(b.today.worked) + daText(' of ', ' af ') + fm(b.today.target)));
-                }
-                balBox.appendChild(line);
-                if (b.period) {   // this period's own balance (week / month / year; days up to today) under the running one
-                    var rkp = wkRangeKind(card), plbl = '';
-                    if (rkp && rkp.kind === 'week') plbl = daText('Week ', 'Uge ') + wkIsoWeek(rkp.a);
-                    else if (rkp && rkp.kind === 'month') { plbl = rkp.a.toLocaleDateString(daText('en-GB', 'da-DK'), { month: 'long' }); plbl = plbl.charAt(0).toUpperCase() + plbl.slice(1); }
-                    else if (rkp && rkp.kind === 'year') plbl = String(rkp.a.getFullYear());
-                    else plbl = daText('This period', 'Perioden');
-                    var pl = wkEl('div', 'wk-balance wk-balance-period' + (b.period.minutes < 0 ? ' behind' : ''));
-                    pl.appendChild(wkEl('span', 'wk-balance-place', (card.balances.length > 1 && b.place ? b.place + ' · ' : '') + plbl));
-                    pl.appendChild(wkEl('b', null, b.period.label));
-                    pl.appendChild(document.createTextNode(' ' + (b.period.minutes < 0 ? daText('behind', 'bagud') : daText('ahead', 'foran'))));
-                    balBox.appendChild(pl);
-                }
-            });
-            wrap.appendChild(balBox);
-        }
 
-        // Clock in / Clock out by hand (the same as saying it in the chat): one button per open workplace, or Clock in when nobody is open.
+        // The ONE place that says whether you are clocked in: a strip with the workplace, since when, and the button for the opposite.
         if (!shared && card.clock) {
-            var clockBar = wkEl('div', 'wk-clock');
-            var openSess = card.clock.open || [];
-            function clockPost(kind, place, btn) {
-                btn.disabled = true;
+            var openSess = (card.clock.open || [])[0] || null;
+            var strip = wkEl('div', 'wk-status' + (openSess ? ' is-on' : ''));
+            strip.appendChild(wkEl('i', 'wk-dot'));
+            strip.appendChild(wkEl('span', 'wk-status-text', openSess
+                ? daText('On the clock', 'Stemplet ind') + (openSess.place ? ' · ' + openSess.place : '') + ' · ' + daText('since ', 'siden ') + openSess.since
+                : daText('Not clocked in', 'Ikke stemplet ind')));
+            var sbtn = wkEl('button', 'wk-status-btn', openSess ? daText('Clock out', 'Stempl ud') : daText('Clock in', 'Stempl ind'));
+            sbtn.type = 'button';
+            sbtn.addEventListener('click', function () {
+                sbtn.disabled = true;
                 fetch('/api/work-hours.php', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
-                    body: JSON.stringify({ action: 'clock', kind: kind, place: place || undefined })
+                    body: JSON.stringify({ action: 'clock', kind: openSess ? 'out' : 'in', place: openSess ? (openSess.place || undefined) : undefined })
                 }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (res) {
                     if (res && res.card) {
                         buildWorkHours(wrap, res.card);
                         if (panelKind === 'work_hours' && cardPanelBody.contains(wrap)) panelCard = res.card;
                     }
-                    toast(res && res.ok ? daText(kind === 'in' ? 'Clocked in.' : 'Clocked out.', kind === 'in' ? 'Stemplet ind.' : 'Stemplet ud.') : ((res && res.error) || daText('Could not clock.', 'Kunne ikke stemple.')));
-                }).catch(function () { btn.disabled = false; toast(daText('Network error.', 'Netværksfejl.')); });
-            }
-            if (openSess.length) {
-                openSess.forEach(function (o) {
-                    var out = wkEl('button', 'sched-btn wk-clock-btn is-out', daText('Clock out', 'Stempl ud') + (o.place && openSess.length > 1 ? ' · ' + o.place : '') + ' · ' + daText('in since ', 'ind siden ') + o.since);
-                    out.type = 'button';
-                    out.addEventListener('click', function () { clockPost('out', o.place, out); });
-                    clockBar.appendChild(out);
-                });
-            } else {
-                var inn = wkEl('button', 'sched-btn wk-clock-btn primary', daText('Clock in', 'Stempl ind'));
-                inn.type = 'button';
-                inn.addEventListener('click', function () { clockPost('in', null, inn); });
-                clockBar.appendChild(inn);
-            }
-            wrap.appendChild(clockBar);
+                    toast(res && res.ok ? daText(openSess ? 'Clocked out.' : 'Clocked in.', openSess ? 'Stemplet ud.' : 'Stemplet ind.') : ((res && res.error) || daText('Could not clock.', 'Kunne ikke stemple.')));
+                }).catch(function () { sbtn.disabled = false; toast(daText('Network error.', 'Netværksfejl.')); });
+            });
+            strip.appendChild(sbtn);
+            wrap.appendChild(strip);
         }
 
         if (!shared && card.query) {
@@ -12945,13 +12826,6 @@ var worst = null;
         total.innerHTML = wkTotalHtml(vTotal, anyHid ? wchFmtMin(vTotal) : card.total);
         total.setAttribute('aria-label', card.total || '');
         hero.appendChild(total);
-        if (card.ongoing) {
-            var liveSince = sessions.filter(function (x) { return x.ongoing; })[0];
-            var live = wkEl('span', 'work-live');
-            live.appendChild(wkEl('i', 'wk-dot'));
-            live.appendChild(document.createTextNode(daText('On the clock', 'Stemplet ind') + (liveSince ? ' · ' + daText('since ', 'siden ') + liveSince.in : '')));
-            hero.appendChild(live);
-        }
         side.appendChild(hero);
 
         var meta = null;
@@ -12965,6 +12839,12 @@ var worst = null;
             var lastS = sessions[sessions.length - 1];
             meta = sessions.length + ' ' + daText(sessions.length === 1 ? 'session' : 'sessions', sessions.length === 1 ? 'session' : 'sessioner')
                 + ' · ' + sessions[0].in + ' – ' + (lastS.out || daText('now', 'nu'));
+        }
+        var daysAvg = null;
+        if (bars.length > 1) {
+            var activeN = bars.filter(function (b) { return b.minutes > 0; }).length;
+            if (activeN) daysAvg = daText('avg ', 'gns. ') + (!anyHid && card.avg ? card.avg : wchFmtMin(Math.round(vTotal / activeN))) + ' / ' + wkWord(card.bucket_word || 'day', 1);
+            meta = null;
         }
         if (meta) side.appendChild(wkEl('div', 'work-stats', meta));
 
@@ -13015,60 +12895,50 @@ var worst = null;
                 grid.appendChild(col);
             });
             barsBox.appendChild(grid);
-            side.appendChild(barsBox);
         } else if (sessions.length && !multiDay) {
             var tl = wkTimeline(sessions, colorOf);
             if (tl) side.appendChild(tl);
         }
 
-        // Split per workplace (only when there are several).
-        if (multi) {
-            var sum = places.reduce(function (s, p) { return s + (hid[p.place || ''] ? 0 : (p.minutes || 0)); }, 0) || 1;
-            var br = wkEl('div', 'wk-places');
-            var stack = wkEl('div', 'wk-stack');
-            var legend = wkEl('ul', 'wk-legend');
-            places.forEach(function (p, i) {
-                var off = !!hid[p.place || ''];
-                if (!off) {
-                    var seg2 = wkEl('span');
-                    seg2.style.flexGrow = String(Math.max(1, p.minutes || 0));
-                    seg2.style.background = seriesColor(i);
-                    seg2.title = (p.place || '—') + ' · ' + p.total;
-                    stack.appendChild(seg2);
+        // One row per workplace: hours worked, and where it has a plan (its schedule, or the work calendar at 7.5 h a day) a bar of worked / expected by today / planned.
+        var planBy = {};
+        (card.plan || []).forEach(function (e) { planBy[e.place] = e; });
+        var rowNames = [], rowSeen = {};
+        places.forEach(function (p) { rowNames.push(p.place || ''); rowSeen[p.place || ''] = true; });
+        (card.plan || []).forEach(function (e) { if (!rowSeen[e.place]) { rowNames.push(e.place); rowSeen[e.place] = true; } });
+        if (rowNames.length) {
+            var workedOf = function (n) { var pi = placeIdx.hasOwnProperty(n) ? places[placeIdx[n]] : null; return pi ? (pi.minutes || 0) : (planBy[n] ? planBy[n].worked : 0); };
+            var maxPlain = Math.max.apply(null, rowNames.filter(function (n) { return !planBy[n]; }).map(workedOf).concat([1]));
+            var rowsBox = wkEl('div', 'wk-prows');
+            rowNames.forEach(function (n, ri) {
+                var e = planBy[n], w = workedOf(n);
+                var row = wkEl('div', 'wk-prow' + (e && e.balance < 0 ? ' behind' : ''));
+                var top = wkEl('div', 'wk-prow-top');
+                top.appendChild(wkEl('span', 'wk-name', n || '—'));
+                var vals = wkEl('span', 'wk-pvals');
+                vals.appendChild(wkEl('b', null, wkHM(w)));
+                if (e) vals.appendChild(wkEl('span', 'wk-pof', '/ ' + wkHM(e.planned)));
+                top.appendChild(vals);
+                if (e) top.appendChild(wkEl('span', 'wk-pbal', wkSigned(e.balance)));
+                row.appendChild(top);
+                var scale = e ? Math.max(e.planned, w, 1) : maxPlain;
+                var track = wkEl('div', 'wk-pbar');
+                var fill = wkEl('i', 'wk-pfill');
+                fill.style.width = Math.min(100, 100 * w / scale) + '%';
+                fill.style.background = multi ? colorOf(n) : 'var(--accent)';
+                track.appendChild(fill);
+                if (e && e.expected > 0 && e.expected < scale) {
+                    var tk = wkEl('i', 'wk-ptick');
+                    tk.style.left = (100 * e.expected / scale) + '%';
+                    track.appendChild(tk);
                 }
-                var li = wkEl('li', 'wk-leg' + (off ? ' is-off' : ''));
-                li.tabIndex = 0;
-                li.setAttribute('role', 'button');
-                li.setAttribute('aria-pressed', off ? 'false' : 'true');
-                li.title = (off ? daText('Show ', 'Vis ') : daText('Hide ', 'Skjul ')) + (p.place || '—');
-                var sw = wkEl('i', 'wk-sw');
-                sw.style.background = seriesColor(i);
-                li.appendChild(sw);
-                li.appendChild(wkEl('span', 'wk-name', p.place || '—'));
-                li.appendChild(wkEl('span', 'wk-pct', off ? '–' : Math.round(100 * (p.minutes || 0) / sum) + '%'));
-                li.appendChild(wkEl('span', 'wk-val', p.total));
-                var flip = function () {
-                    var h = card._hidden || (card._hidden = {}), key = p.place || '';
-                    if (h[key]) delete h[key];
-                    else {
-                        var left = places.filter(function (q) { return !h[q.place || ''] && (q.place || '') !== key; }).length;
-                        if (!left) { toast(daText('Keep at least one workplace showing.', 'Behold mindst ét arbejdssted.')); return; }
-                        h[key] = true;
-                    }
-                    buildWorkHours(wrap, card);
-                };
-                li.addEventListener('click', flip);
-                li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-                legend.appendChild(li);
+                if (e) track.title = daText('Worked ', 'Arbejdet ') + wkHM(w) + ' · ' + daText('expected by today ', 'forventet til i dag ') + wkHM(e.expected) + ' · ' + daText('planned ', 'planlagt ') + wkHM(e.planned);
+                row.appendChild(track);
+                rowsBox.appendChild(row);
             });
-            br.appendChild(stack);
-            br.appendChild(legend);
-            side.appendChild(br);
+            side.appendChild(rowsBox);
         }
 
-        // The overview: the period's facts, the schedule (worked + days off against the target, and the running balance), and a breakdown per day / week / month.
-        var ov = wkOverviewEl(card, bars);
-        if (ov) side.appendChild(ov);
 
         // A forgotten clock-out.
         if ((card.needs_fix || []).length) {
@@ -13081,6 +12951,15 @@ var worst = null;
                 + (more > 0 ? ' (+' + more + ')' : '') + '. ' + daText("Tell me when you left and I'll fix it.", 'Sig hvornår du gik, så retter jeg det.')));
             warn.appendChild(wt);
             side.appendChild(warn);
+        }
+        if (barsBox) {   // the day-by-day chart folds away; tapping a bar still picks its sessions below
+            var dayDet = wkEl('details', 'wk-details wk-days');
+            var daySum = wkEl('summary', null, (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(wkWord(card.bucket_word || 'day', 2)) + (daysAvg ? ' · ' + daysAvg : ''));
+            dayDet.appendChild(daySum);
+            dayDet.appendChild(barsBox);
+            dayDet.open = sel !== null || card._daysOpen === true;
+            dayDet.addEventListener('toggle', function () { card._daysOpen = dayDet.open; });
+            side.appendChild(dayDet);
         }
         wrap.appendChild(side);
 
