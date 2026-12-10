@@ -7656,7 +7656,38 @@
             + '<line class="pp-grid" x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '"/>'
             + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtW(mx) + daText(' power', ' effekt') + '</text>'
             + '<text class="pp-ylab" x="' + (W - padR) + '" y="' + (padT - 4) + '" text-anchor="end">' + daText('minutes since start', 'minutter siden start') + '</text>'
-            + band + '<path class="pp-area" d="' + area + '"/><path class="pp-line" d="' + line + '"/>' + ticks + '</svg>';
+            + band + '<path class="pp-area" d="' + area + '"/><path class="pp-line" d="' + line + '"/>' + ticks
+            + '<line class="pp-hline" x1="0" y1="' + padT + '" x2="0" y2="' + Y(0) + '" style="display:none"/></svg>';
+    }
+    // Draws the run profile and lets you hover / touch it: the minute into the run, the average power there and (with several runs) the lowest to highest.
+    function plugProfileMount(box, p) {
+        box.innerHTML = plugProfileSvg(p);
+        var svg = box.querySelector('svg'), cv = p.curve || [];
+        if (!svg || !cv.length) return;
+        box.style.position = 'relative';
+        var vb = svg.viewBox.baseVal, W = vb.width, padL = 6, padR = 6, iw = W - padL - padR, span = (cv[cv.length - 1].m + p.bucket_min) || 1;
+        var hl = svg.querySelector('.pp-hline'), tip = wkEl('div', 'pp-tip'); tip.style.display = 'none'; box.appendChild(tip);
+        function hide() { hl.style.display = 'none'; tip.style.display = 'none'; }
+        function at(ev) {
+            var r = svg.getBoundingClientRect();
+            if (!r.width) return;
+            var m = ((ev.clientX - r.left) / r.width * W - padL) / iw * span, c = null;
+            cv.forEach(function (b) { if (m >= b.m && m < b.m + p.bucket_min) c = b; });
+            if (!c) return hide();
+            var gx = padL + iw * (c.m + p.bucket_min / 2) / span;
+            hl.setAttribute('x1', gx.toFixed(1)); hl.setAttribute('x2', gx.toFixed(1)); hl.style.display = '';
+            tip.innerHTML = '';
+            tip.appendChild(wkEl('div', 'pp-tip-t', plugDur(Math.round(c.m)) + (p.bucket_min > 1 ? '–' + plugDur(Math.round(c.m + p.bucket_min)) : '')));
+            tip.appendChild(wkEl('b', null, plugFmtW(c.w)));
+            if (p.runs > 1) tip.appendChild(wkEl('div', 'pp-tip-t', plugFmtW(c.lo) + ' – ' + plugFmtW(c.hi)));
+            tip.style.display = '';
+            var gpx = gx / W * r.width, tw = tip.offsetWidth;
+            tip.style.left = Math.max(0, Math.min(r.width - tw, gpx - tw / 2)) + 'px';
+        }
+        svg.addEventListener('pointermove', at);
+        svg.addEventListener('pointerdown', at);
+        svg.addEventListener('pointerleave', hide);
+        svg.style.touchAction = 'pan-y';
     }
     // Cost of one run by start time: one or several curves (kr by start time on a 15-minute grid), time of day along the bottom, the cheapest start marked.
     function plugCostSvg(series, nowTs) {
@@ -7975,7 +8006,7 @@
         wrap.appendChild(wkEl('div', 'pp-sub', daText('Power during one run', 'Effekt under én kørsel')));
         wrap.appendChild(wkEl('div', 'pp-cap', daText('How much power the appliance draws, minute by minute from the start of a run.', 'Hvor meget effekt apparatet trækker, minut for minut fra start.')));
         var chart = wkEl('div', 'pp-chart');
-        chart.innerHTML = plugProfileSvg(sel);
+        plugProfileMount(chart, sel);
         wrap.appendChild(chart);
         if (sel.runs < 3) wrap.appendChild(wkEl('div', 'plug-foot', daText('Based on ' + sel.runs + (sel.runs === 1 ? ' run' : ' runs') + ' so far — it gets more reliable with more.', 'Baseret på ' + sel.runs + (sel.runs === 1 ? ' kørsel' : ' kørsler') + ' indtil videre — bliver mere pålideligt med flere.')));
         else if (sel.runs > 1) wrap.appendChild(wkEl('div', 'plug-foot', daText('Line = the average run; the shaded band is the lowest to highest run.', 'Linjen er den gennemsnitlige kørsel; det skraverede felt er laveste til højeste kørsel.')));
