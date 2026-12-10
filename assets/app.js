@@ -13019,7 +13019,8 @@ var worst = null;
                     function at(ev) {
                         var r = rowsBox.getBoundingClientRect();
                         var lines = [[null, daText('Worked', 'Arbejdet'), wkHM(w), null]];
-                        if (e && e.credited) lines.push([null, daText('Days off so far', 'Fridage indtil nu'), wkHM(e.credited), null]);
+                        if (e && e.credited_all != null) lines.push([null, daText('Days off', 'Fridage'), wkHM(e.credited_all), null]);
+                        if (e && e.remaining != null) lines.push([null, daText('Calendar to come', 'Kalender fremover'), wkHM(e.remaining), null]);
                         if (e && e.planned != null) lines.push([null, daText('Planned', 'Planlagt'), wkHM(e.planned), null]);
                         if (hasTarget) {
                             lines.push([null, daText('Target', 'Mål'), wkHM(e.target), null]);
