@@ -7654,7 +7654,8 @@
         }
         return '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">'
             + '<line class="pp-grid" x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '"/>'
-            + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtW(mx) + '</text>'
+            + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtW(mx) + daText(' power', ' effekt') + '</text>'
+            + '<text class="pp-ylab" x="' + (W - padR) + '" y="' + (padT - 4) + '" text-anchor="end">' + daText('minutes since start', 'minutter siden start') + '</text>'
             + band + '<path class="pp-area" d="' + area + '"/><path class="pp-line" d="' + line + '"/>' + ticks + '</svg>';
     }
     // Cost of one run by start time: one or several curves (kr by start time on a 15-minute grid), time of day along the bottom, the cheapest start marked.
@@ -7669,6 +7670,7 @@
         var out = '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">'
             + '<line class="pp-grid" x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '"/>'
             + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtKr(mx) + daText(' per run', ' pr. kørsel') + '</text>'
+            + '<text class="pp-ylab" x="' + (W - padR) + '" y="' + (padT - 4) + '" text-anchor="end">' + daText('start time', 'starttidspunkt') + '</text>'
             + '<text class="pp-ylab" x="' + (W - padR) + '" y="' + (Y(0) - 4) + '" text-anchor="end">0</text>';
         // x ticks every 3 local hours; a weekday where the day changes
         var d = new Date(t0 * 1000); d.setMinutes(0, 0, 0); d.setHours(Math.ceil((d.getHours() + (t0 * 1000 > d.getTime() ? 1 : 0)) / 3) * 3);
@@ -7844,6 +7846,8 @@
             stats.appendChild(c);
         });
         wrap.appendChild(stats);
+        wrap.appendChild(wkEl('div', 'pp-sub', daText('Power during one run', 'Effekt under én kørsel')));
+        wrap.appendChild(wkEl('div', 'pp-cap', daText('How much power the appliance draws, minute by minute from the start of a run.', 'Hvor meget effekt apparatet trækker, minut for minut fra start.')));
         var chart = wkEl('div', 'pp-chart');
         chart.innerHTML = plugProfileSvg(sel);
         wrap.appendChild(chart);
