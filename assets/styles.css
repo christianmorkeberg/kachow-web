@@ -3968,7 +3968,7 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 
 /* With the keyboard up the app is only as tall as the visible area: an open card may not take more than what is left above the composer (it was a fixed 52vh of the FULL
    screen, so the composer was pushed out of view and iOS nudged the page on every keystroke). */
-html.kb-fit .card-panel-body { max-height: min(52vh, 460px, max(90px, calc(var(--vvh, 100dvh) - 250px))); }
+@media (max-width: 1023px) { html.kb-fit .card-panel-body { max-height: min(52vh, 460px, max(90px, calc(var(--vvh, 100dvh) - 250px))); } }   /* mobile only: on desktop the card column fills the height */
 
 /* Appliance profiles card */
 .pp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
