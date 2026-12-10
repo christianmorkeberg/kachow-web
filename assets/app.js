@@ -12992,6 +12992,7 @@ var worst = null;
                 top.appendChild(wkEl('span', 'wk-name', n || '—'));
                 var vals = wkEl('span', 'wk-pvals');
                 vals.appendChild(wkEl('b', null, wkHM(w)));
+                if (hasTarget && e.planned != null && e.planned > w) vals.appendChild(wkEl('span', 'wk-pplus', '+ ' + wkHM(e.planned - w)));   // still lined up (days off + calendar to come): worked + this = the plan
                 if (e && goalOf(e)) vals.appendChild(wkEl('span', 'wk-pof', '/ ' + wkHM(goalOf(e))));
                 top.appendChild(vals);
                 if (hasTarget && e.projected != null) top.appendChild(wkEl('span', 'wk-pbal', wkSigned(e.projected)));
@@ -13019,15 +13020,15 @@ var worst = null;
                     function at(ev) {
                         var r = rowsBox.getBoundingClientRect();
                         var lines = [[null, daText('Worked', 'Arbejdet'), wkHM(w), null]];
-                        if (e && e.credited_all != null) lines.push([null, daText('Days off', 'Fridage'), wkHM(e.credited_all), null]);
-                        if (e && e.remaining != null) lines.push([null, daText('Calendar to come', 'Kalender fremover'), wkHM(e.remaining), null]);
-                        if (e && e.planned != null) lines.push([null, daText('Planned', 'Planlagt'), wkHM(e.planned), null]);
+                        if (e && e.credited_all) lines.push([null, '+ ' + daText('Days off', 'Fridage'), wkHM(e.credited_all), null]);
+                        if (e && e.remaining != null) lines.push([null, '+ ' + daText('Calendar to come', 'Kalender fremover'), wkHM(e.remaining), null]);
+                        if (e && e.planned != null) lines.push([null, '= ' + daText('Planned in total', 'Planlagt i alt'), wkHM(e.planned), null]);
                         if (hasTarget) {
                             lines.push([null, daText('Target', 'Mål'), wkHM(e.target), null]);
                             lines.push([null, daText('Expected by today', 'Forventet til i dag'), wkHM(e.expected), null]);
                             lines.push([null, daText('Right now', 'Lige nu'), wkSigned(e.balance), e.balance < 0 ? 'behind' : 'ahead']);
                         }
-                        var big = hasTarget && e.projected != null ? wkSigned(e.projected) + ' ' + daText('at the end', 'til sidst') : wkHM(w);
+                        var big = hasTarget && e.projected != null ? (e.projected < 0 ? wkHM(-e.projected) + ' ' + daText('short of the target', 'under målet') : wkHM(e.projected) + ' ' + daText('over the target', 'over målet')) : wkHM(w);
                         rowTip.show(ev.clientX - r.left, row.offsetTop, row.offsetTop + row.offsetHeight, n || '—', big, lines);
                     }
                     row.addEventListener('pointermove', at);

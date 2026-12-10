@@ -4064,3 +4064,4 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 
 .pp-tip-r.behind b { color: var(--error, #d9534f); }
 .pp-tip-r.ahead b { color: var(--success, #2f9e6b); }
+.wk-pplus { color: var(--muted); margin-left: 4px; font-size: 13px; }
