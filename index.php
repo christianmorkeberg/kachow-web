@@ -309,6 +309,48 @@ $displayInitial = $displayName !== '' ? mb_strtoupper(mb_substr($displayName, 0,
             </script>
         <?php endif; ?>
 
+        <div id="sysBanners"></div>
+        <script>
+        // Problems the user asked to see prominently (tracking stopped, home agent offline). Asked for on load, when the tab returns and every few minutes;
+        // × hides one for 4 hours on this device (a new occurrence has a new signature and shows again).
+        (function () {
+            var box = document.getElementById('sysBanners'), K = 'kachow-sys-banner-off', busy = false;
+            if (!box) return;
+            function hiddenMap() { try { return JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { return {}; } }
+            function render(list) {
+                var off = hiddenMap();
+                box.textContent = '';
+                list.forEach(function (b) {
+                    var h = off[b.key];
+                    if (h && h.sig === b.sig && h.until > Date.now()) return;
+                    var d = document.createElement('div'), x = document.createElement('button'), t = document.createElement('strong');
+                    d.className = 'banner warn'; d.setAttribute('role', 'alert');
+                    x.type = 'button'; x.className = 'banner-x'; x.setAttribute('aria-label', 'Hide for 4 hours'); x.title = 'Hide for 4 hours'; x.innerHTML = '&times;';
+                    x.addEventListener('click', function () {
+                        d.remove();
+                        var m = hiddenMap(); m[b.key] = { sig: b.sig, until: Date.now() + 4 * 3600 * 1000 };
+                        try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) { /* ignore */ }
+                    });
+                    t.textContent = b.title + '. ';
+                    d.appendChild(x); d.appendChild(t); d.appendChild(document.createTextNode(b.text));
+                    box.appendChild(d);
+                });
+            }
+            function load() {
+                if (busy || document.hidden) return;
+                busy = true;
+                fetch('/api/banners.php', { credentials: 'same-origin', cache: 'no-store' })
+                    .then(function (r) { return r.ok ? r.json() : { banners: [] }; })
+                    .then(function (j) { render(j.banners || []); })
+                    .catch(function () { /* offline: keep what is shown */ })
+                    .then(function () { busy = false; });
+            }
+            load();
+            document.addEventListener('visibilitychange', load);
+            setInterval(load, 120000);
+        })();
+        </script>
+
         <div id="historyModal" class="modal" hidden>
             <div class="modal-card" role="dialog" aria-modal="true" aria-label="Chat history">
                 <div class="modal-head">
