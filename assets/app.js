@@ -13003,46 +13003,70 @@ var worst = null;
                 row.appendChild(top);
                 if (multiVals) { vals.classList.add('wk-pvals-sub'); row.appendChild(vals); }   // the sum on its own line, so nothing is squeezed
                 var track = wkEl('div', 'wk-pbar');
-                if (e && goalOf(n)) track.style.setProperty('--plan', (100 * goalOf(n) / scaleAll) + '%');
-                var at0 = w;
-                [[e && e.paid_off, 'wk-ppaid'], [e && e.planned, 'wk-pplan']].forEach(function (sg) {
-                    if (!sg[0]) return;
-                    var seg = wkEl('i', sg[1]);
-                    seg.style.left = (100 * at0 / scaleAll) + '%';
-                    seg.style.width = (100 * sg[0] / scaleAll) + '%';
+                var paid = e && e.paid_off ? e.paid_off : 0, plannedM = e && e.planned ? e.planned : 0;
+                var missing = hasTarget && e.planned != null ? Math.max(0, e.target - (w + paid + plannedM)) : 0;
+                var lc = daText('en-GB', 'da-DK');
+                var dayLbl = function (d) { return d ? d.toLocaleDateString(lc, { day: 'numeric', month: 'short' }) : ''; };
+                var fmtPct = function (m) { return hasTarget && e.target ? ' · ' + Math.round(100 * m / e.target) + '%' : ''; };
+                // Hover: one tooltip per piece of the bar (each segment and each line) — [title, big figure, [rows]].
+                function tipFor(el, title, big, rowsFn) {
+                    function at() {
+                        var hb = rowsBox.getBoundingClientRect(), eb = el.getBoundingClientRect();
+                        rowTip.show(eb.left - hb.left + eb.width / 2, row.offsetTop, row.offsetTop + row.offsetHeight, title, big, rowsFn ? rowsFn() : []);
+                    }
+                    el.addEventListener('pointerenter', at);
+                    el.addEventListener('pointerdown', at);
+                    el.addEventListener('pointerleave', rowTip.hide);
+                }
+                var pos = 0;
+                [['worked', w, daText('Worked', 'Arbejdet'), daText('Hours worked up to now', 'Timer arbejdet indtil nu')],
+                 ['paid', paid, daText('Paid off', 'Afspadseret'), daText('Days you are paid off, ahead included', 'Dage med afspadsering, også fremover')],
+                 ['plan', plannedM, daText('Planned', 'Planlagt'), daText('Calendar days from tomorrow × 7.5 h', 'Kalenderdage fra i morgen × 7,5 t')],
+                 ['miss', missing, daText('Missing', 'Mangler'), daText('Still to plan to reach the target', 'Mangler at blive planlagt for at nå målet')]].forEach(function (sg) {
+                    if (!sg[1]) return;
+                    var seg = wkEl('i', 'wk-pseg wk-p-' + sg[0]);
+                    seg.style.left = (100 * pos / scaleAll) + '%';
+                    seg.style.width = (100 * sg[1] / scaleAll) + '%';
+                    if (sg[0] === 'worked') seg.style.background = multi ? colorOf(n) : 'var(--accent)';
                     track.appendChild(seg);
-                    at0 += sg[0];
+                    tipFor(seg, (n || '—') + ' · ' + sg[2], wkHM(sg[1]) + fmtPct(sg[1]), function () { return [[null, sg[3], '', 'wk-tipnote']]; });
+                    pos += sg[1];
                 });
-                var fill = wkEl('i', 'wk-pfill');
-                fill.style.width = Math.min(100, 100 * w / scaleAll) + '%';
-                fill.style.background = multi ? colorOf(n) : 'var(--accent)';
-                track.appendChild(fill);
-                if (hasTarget && e.expected > 0 && e.expected < scaleAll) {
-                    var tk = wkEl('i', 'wk-ptick');
-                    tk.style.left = (100 * e.expected / scaleAll) + '%';
-                    track.appendChild(tk);
+                if (hasTarget) {
+                    var vline = function (minutes, cls, title, big, rowsFn) {
+                        if (!(minutes > 0) || minutes > scaleAll) return;
+                        var ln = wkEl('i', 'wk-pline ' + cls);
+                        ln.style.left = (100 * minutes / scaleAll) + '%';
+                        track.appendChild(ln);
+                        tipFor(ln, title, big, rowsFn);
+                    };
+                    vline(e.expected, 'wk-pl-today', daText('Target by ', 'Mål pr. ') + dayLbl(new Date()), wkHM(e.expected), function () {
+                        return [[null, daText('Worked + paid off so far', 'Arbejdet + afspadseret indtil nu'), wkHM(w + (e.credited || 0)), null], [null, daText('Right now', 'Lige nu'), wkSigned(e.balance), e.balance < 0 ? 'behind' : 'ahead']];
+                    });
+                    vline(e.target, 'wk-pl-end', daText('Target by ', 'Mål pr. ') + dayLbl(wkIsoToDate(card.to)), wkHM(e.target), function () {
+                        return [[null, daText('Worked + paid off + planned', 'Arbejdet + afspadseret + planlagt'), wkHM(e.total == null ? w + paid : e.total), null],
+                            e.projected != null ? [null, e.projected < 0 ? daText('Short', 'Mangler') : daText('Over', 'Over'), wkHM(Math.abs(e.projected)), e.projected < 0 ? 'behind' : 'ahead'] : null].filter(Boolean);
+                    });
                 }
                 row.appendChild(track);
                 rowsBox.appendChild(row);
-                (function (row, e, w, n, hasTarget) {
+                (function (n, e, w, hasTarget, top) {
                     function at(ev) {
                         var r = rowsBox.getBoundingClientRect();
                         var lines = [[null, daText('Worked', 'Arbejdet'), wkHM(w), null]];
                         if (e && e.paid_off != null) lines.push([null, daText('Paid off', 'Afspadseret'), wkHM(e.paid_off), null]);
                         if (e && e.planned != null) lines.push([null, daText('Planned from tomorrow', 'Planlagt fra i morgen'), wkHM(e.planned), null]);
                         if (e && e.total != null) lines.push([null, daText('Worked + paid off + planned', 'Arbejdet + afspadseret + planlagt'), wkHM(e.total), null]);
-                        if (hasTarget) {
-                            lines.push([null, daText('Target', 'Mål'), wkHM(e.target), null]);
-                            lines.push([null, daText('Expected by today', 'Forventet til i dag'), wkHM(e.expected), null]);
-                            lines.push([null, daText('Right now', 'Lige nu'), wkSigned(e.balance), e.balance < 0 ? 'behind' : 'ahead']);
-                        }
+                        if (hasTarget) lines.push([null, daText('Target', 'Mål'), wkHM(e.target), null]);
                         var big = hasTarget && e.projected != null ? (e.projected < 0 ? wkHM(-e.projected) + ' ' + daText('short of the target', 'under målet') : wkHM(e.projected) + ' ' + daText('over the target', 'over målet')) : wkHM(w);
                         rowTip.show(ev.clientX - r.left, row.offsetTop, row.offsetTop + row.offsetHeight, n || '—', big, lines);
                     }
-                    row.addEventListener('pointermove', at);
-                    row.addEventListener('pointerdown', at);
-                    row.addEventListener('pointerleave', rowTip.hide);
-                })(row, e, w, n, hasTarget);
+                    top.addEventListener('pointermove', at);
+                    top.addEventListener('pointerdown', at);
+                    top.addEventListener('pointerleave', rowTip.hide);
+                    vals.addEventListener('pointermove', at);
+                    vals.addEventListener('pointerleave', rowTip.hide);
+                })(n, e, w, hasTarget, top);
             });
             side.appendChild(rowsBox);
         }

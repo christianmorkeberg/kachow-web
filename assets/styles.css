@@ -4049,18 +4049,11 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .wk-pof { color: var(--muted); margin-left: 4px; font-size: 13px; }
 .wk-pbal { min-width: 4.8em; text-align: right; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--success, #2f9e6b); }
 .wk-prow.behind .wk-pbal { color: var(--error, #d9534f); }
-.wk-pbar { position: relative; height: 6px; margin-top: 6px; background: color-mix(in srgb, currentColor 5%, transparent); }
-.wk-pbar[style*="--plan"]::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--plan); background: color-mix(in srgb, currentColor 12%, transparent); }
-.wk-ppaid { position: absolute; top: 0; bottom: 0; display: block; background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.wk-pplan { position: absolute; top: 0; bottom: 0; display: block; background: color-mix(in srgb, var(--accent) 28%, transparent); }
-.wk-pfill { position: absolute; inset: 0 auto 0 0; display: block; }
-.wk-ptick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: currentColor; opacity: .7; }
 .wk-days > summary { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; }
 
 .wk-bars.is-hov .wk-col:not(.is-hv) .wk-bar, .wk-bars.is-hov .wk-col:not(.is-hv) .wk-target { opacity: .45; }
 .wk-bar, .wk-target { transition: opacity .12s ease; }
 .wk-prow { padding: 4px 0; margin: -4px 0; }
-.wk-prow:hover .wk-pfill, .wk-prow:hover .wk-ptick { filter: brightness(1.12); }
 .wk-tip { top: 0; }
 
 .pp-tip-r.behind b { color: var(--error, #d9534f); }
@@ -4068,3 +4061,14 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .wk-pplus { color: var(--muted); margin-left: 4px; font-size: 13px; }
 .wk-pvals-sub { display: block; margin-top: 2px; font-size: 13px; }
 .wk-pvals-sub b { font-size: 14px; }
+
+.wk-pbar { position: relative; height: 12px; margin-top: 6px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.wk-pseg { position: absolute; top: 0; bottom: 0; display: block; cursor: default; transition: filter .12s ease; }
+.wk-pseg:hover { filter: brightness(1.18); }
+.wk-p-paid { background: color-mix(in srgb, var(--accent) 50%, transparent); }
+.wk-p-plan { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.wk-p-miss { background: color-mix(in srgb, var(--error, #d9534f) 28%, transparent); }
+.wk-pline { position: absolute; top: -4px; bottom: -4px; width: 11px; margin-left: -5px; cursor: default; background: linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; opacity: .75; }
+.wk-pline:hover { opacity: 1; }
+.wk-tipnote { color: var(--muted); font-size: 11px; }
+.wk-tipnote b { display: none; }
