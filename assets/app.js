@@ -7687,6 +7687,7 @@
         series.forEach(function (sr) {
             var first = sr.curve[0];
             out += '<circle class="pp-dot now" cx="' + X(first[0]).toFixed(1) + '" cy="' + Y(first[1]).toFixed(1) + '" r="3.2"/>';
+            if (series.length === 1 || sr === series[0]) out += '<text class="pp-xlab" x="' + (X(first[0]) + 6).toFixed(1) + '" y="' + Math.min(Y(0) - 4, Y(first[1]) + 14).toFixed(1) + '">' + daText('now →', 'nu →') + '</text>';
             if (sr.best != null) {
                 var bc = sr.curve.filter(function (c) { return c[0] === sr.best; })[0];
                 if (bc) out += '<circle class="pp-dot best" cx="' + X(bc[0]).toFixed(1) + '" cy="' + Y(bc[1]).toFixed(1) + '" r="4"/>';
@@ -7753,7 +7754,7 @@
         var ser = items.filter(function (it) { return (it.p.cost_curve || []).length; }).map(function (it, i) { return { label: it.label, curve: it.p.cost_curve, color: seriesColor(i), best: it.p.best && it.p.best.ts, plan: it.p.plan && it.p.plan.start && it.p.plan.start.ts }; });
         if (!ser.length) { wrap.appendChild(wkEl('div', 'plug-foot', daText('Hourly prices were not available, so no costs.', 'Timepriserne var ikke tilgængelige, så ingen priser.'))); return; }
         wrap.appendChild(wkEl('div', 'pp-sub', daText('Cost of one run, by start time', 'Pris for én kørsel, efter starttidspunkt')));
-        wrap.appendChild(wkEl('div', 'pp-cap', daText('Each point is the total price (kr) of one typical run if you press start at that time. Lower = cheaper. Touch or hover the curve for the value.', 'Hvert punkt er den samlede pris (kr) for én typisk kørsel, hvis du starter på det tidspunkt. Lavere = billigere. Hold musen over kurven for værdien.')));
+        wrap.appendChild(wkEl('div', 'pp-cap', daText('Looking ahead from now (left) about 36 hours: each point is the total price (kr) of one typical run if you press start at that time. Lower = cheaper. Touch or hover the curve for the value.', 'Set frem fra nu (til venstre) ca. 36 timer: hvert punkt er den samlede pris (kr) for én typisk kørsel, hvis du starter på det tidspunkt. Lavere = billigere. Hold musen over kurven for værdien.')));
         var allChart = wkEl('div', 'pp-chart');
         plugCostMount(allChart, ser, card.now);
         wrap.appendChild(allChart);
@@ -7852,7 +7853,7 @@
         // What one run costs when it starts at each time step ahead: a curve, the cheapest start marked.
         if ((sel.cost_curve || []).length) {
             wrap.appendChild(wkEl('div', 'pp-sub', daText('Cost of this run, by start time', 'Pris for denne kørsel, efter starttidspunkt')));
-            wrap.appendChild(wkEl('div', 'pp-cap', daText('One typical run (' + plugDur(sel.typical_min) + ', ' + plugNum(sel.kwh, 2) + ' kWh): its total price in kr if you press start at the time along the bottom. Lower = cheaper. Touch or hover the curve for the value.', 'Én typisk kørsel (' + plugDur(sel.typical_min) + ', ' + plugNum(sel.kwh, 2) + ' kWh): den samlede pris i kr, hvis du starter på tidspunktet langs bunden. Lavere = billigere. Hold musen over kurven for værdien.')));
+            wrap.appendChild(wkEl('div', 'pp-cap', daText('Looking ahead from now: one typical run (' + plugDur(sel.typical_min) + ', ' + plugNum(sel.kwh, 2) + ' kWh) — its total price in kr if you press start at the time along the bottom. Lower = cheaper. Touch or hover the curve for the value.', 'Set frem fra nu: én typisk kørsel (' + plugDur(sel.typical_min) + ', ' + plugNum(sel.kwh, 2) + ' kWh) — den samlede pris i kr, hvis du starter på tidspunktet langs bunden. Lavere = billigere. Hold musen over kurven for værdien.')));
             var cc = wkEl('div', 'pp-chart');
             plugCostMount(cc, [{ label: sel.label, curve: sel.cost_curve, color: 'var(--accent)', best: sel.best && sel.best.ts, plan: sel.plan && sel.plan.start && sel.plan.start.ts }], card.now);
             wrap.appendChild(cc);
