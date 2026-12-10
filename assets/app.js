@@ -12908,7 +12908,8 @@ var worst = null;
         (card.plan || []).forEach(function (e) { if (!rowSeen[e.place]) { rowNames.push(e.place); rowSeen[e.place] = true; } });
         if (rowNames.length) {
             var workedOf = function (n) { var pi = placeIdx.hasOwnProperty(n) ? places[placeIdx[n]] : null; return pi ? (pi.minutes || 0) : (planBy[n] ? planBy[n].worked : 0); };
-            var maxPlain = Math.max.apply(null, rowNames.filter(function (n) { return !planBy[n]; }).map(workedOf).concat([1]));
+            // ONE scale for every row (the longest planned or worked), so equal bars mean equal hours.
+            var scaleAll = Math.max.apply(null, rowNames.map(function (n) { return Math.max(workedOf(n), planBy[n] ? planBy[n].planned : 0); }).concat([1]));
             var rowsBox = wkEl('div', 'wk-prows');
             rowNames.forEach(function (n, ri) {
                 var e = planBy[n], w = workedOf(n);
@@ -12921,8 +12922,9 @@ var worst = null;
                 top.appendChild(vals);
                 if (e) top.appendChild(wkEl('span', 'wk-pbal', wkSigned(e.balance)));
                 row.appendChild(top);
-                var scale = e ? Math.max(e.planned, w, 1) : maxPlain;
+                var scale = scaleAll;
                 var track = wkEl('div', 'wk-pbar');
+                if (e) track.style.setProperty('--plan', (100 * e.planned / scaleAll) + '%');
                 var fill = wkEl('i', 'wk-pfill');
                 fill.style.width = Math.min(100, 100 * w / scale) + '%';
                 fill.style.background = multi ? colorOf(n) : 'var(--accent)';
