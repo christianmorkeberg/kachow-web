@@ -8003,7 +8003,10 @@
             .filter(function (it) { return it.g && (it.g.cost_curve || []).length; });
         var ph = card.price_hours || [];
         if (!items.length || !ph.length) {
-            wrap.appendChild(wkEl('div', 'plug-foot', daText('Hourly prices were not available, so there is nothing to plan with.', 'Timepriserne var ikke tilgængelige, så der er intet at planlægge ud fra.')));
+            var why = !ph.length
+                ? daText('Hourly prices were not available, so there is nothing to plan with.', 'Timepriserne var ikke tilgængelige, så der er intet at planlægge ud fra.') + (card.prices_error ? ' (' + card.prices_error + ')' : '')
+                : daText('No appliance has a typical run to plan with yet.', 'Ingen apparater har en typisk kørsel at planlægge ud fra endnu.');
+            wrap.appendChild(wkEl('div', 'plug-foot', why));
             return;
         }
         var tiles = wkEl('div', 'pl-tiles');
