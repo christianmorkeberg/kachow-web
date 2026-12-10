@@ -3982,6 +3982,13 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pp-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .pp-area { fill: var(--accent); opacity: .16; stroke: none; }
 .pp-band { fill: var(--accent); opacity: .1; stroke: none; }
+.pp-cap { margin: -2px 0 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.pp-hline { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.pp-hdot { stroke: var(--bg); stroke-width: 1.5; pointer-events: none; }
+.pp-tip { position: absolute; top: 0; z-index: 2; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+.pp-tip-t { color: var(--muted); font-size: 11px; }
+.pp-tip-r { display: flex; align-items: center; gap: 6px; }
+.pp-tip-r b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
 .pp-sub { margin: 14px 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .pp-starts { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
 .pp-start { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
