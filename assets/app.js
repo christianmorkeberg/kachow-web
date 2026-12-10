@@ -12978,52 +12978,61 @@ var worst = null;
         (card.plan || []).forEach(function (e) { if (!rowSeen[e.place]) { rowNames.push(e.place); rowSeen[e.place] = true; } });
         if (rowNames.length) {
             var workedOf = function (n) { var pi = placeIdx.hasOwnProperty(n) ? places[placeIdx[n]] : null; return pi ? (pi.minutes || 0) : (planBy[n] ? planBy[n].worked : 0); };
-            // ONE scale for every row (the longest planned or worked), so equal bars mean equal hours.
-            var scaleAll = Math.max.apply(null, rowNames.map(function (n) { return Math.max(workedOf(n), planBy[n] ? planBy[n].planned : 0); }).concat([1]));
+            // What a row's track is: the target when there is one, else what is planned (the calendar). ONE scale for every row, so equal bars mean equal hours.
+            var goalOf = function (e) { return e ? (e.target != null ? e.target : (e.planned || 0)) : 0; };
+            var scaleAll = Math.max.apply(null, rowNames.map(function (n) { var e = planBy[n]; return Math.max(workedOf(n), goalOf(e), e && e.planned ? e.planned : 0); }).concat([1]));
             var rowsBox = wkEl('div', 'wk-prows');
             var rowTip = wkTipFor(rowsBox);
-            rowNames.forEach(function (n, ri) {
+            rowNames.forEach(function (n) {
                 var e = planBy[n], w = workedOf(n);
-                var row = wkEl('div', 'wk-prow' + (e && e.balance < 0 ? ' behind' : ''));
+                var hasTarget = !!e && e.target != null;
+                var behind = hasTarget && e.projected != null && e.projected < 0;
+                var row = wkEl('div', 'wk-prow' + (behind ? ' behind' : ''));
                 var top = wkEl('div', 'wk-prow-top');
                 top.appendChild(wkEl('span', 'wk-name', n || '—'));
                 var vals = wkEl('span', 'wk-pvals');
                 vals.appendChild(wkEl('b', null, wkHM(w)));
-                if (e) vals.appendChild(wkEl('span', 'wk-pof', '/ ' + wkHM(e.planned)));
+                if (e && goalOf(e)) vals.appendChild(wkEl('span', 'wk-pof', '/ ' + wkHM(goalOf(e))));
                 top.appendChild(vals);
-                if (e) top.appendChild(wkEl('span', 'wk-pbal', wkSigned(e.balance)));
+                if (hasTarget && e.projected != null) top.appendChild(wkEl('span', 'wk-pbal', wkSigned(e.projected)));
                 row.appendChild(top);
-                var scale = scaleAll;
                 var track = wkEl('div', 'wk-pbar');
-                if (e) track.style.setProperty('--plan', (100 * e.planned / scaleAll) + '%');
+                if (e && goalOf(e)) track.style.setProperty('--plan', (100 * goalOf(e) / scaleAll) + '%');
+                if (hasTarget && e.planned != null && e.planned > w) {   // what is lined up beyond what is worked: days off + calendar days to come
+                    var seg = wkEl('i', 'wk-pplan');
+                    seg.style.left = (100 * w / scaleAll) + '%';
+                    seg.style.width = (100 * (e.planned - w) / scaleAll) + '%';
+                    track.appendChild(seg);
+                }
                 var fill = wkEl('i', 'wk-pfill');
-                fill.style.width = Math.min(100, 100 * w / scale) + '%';
+                fill.style.width = Math.min(100, 100 * w / scaleAll) + '%';
                 fill.style.background = multi ? colorOf(n) : 'var(--accent)';
                 track.appendChild(fill);
-                if (e && e.expected > 0 && e.expected < scale) {
+                if (hasTarget && e.expected > 0 && e.expected < scaleAll) {
                     var tk = wkEl('i', 'wk-ptick');
-                    tk.style.left = (100 * e.expected / scale) + '%';
+                    tk.style.left = (100 * e.expected / scaleAll) + '%';
                     track.appendChild(tk);
                 }
                 row.appendChild(track);
                 rowsBox.appendChild(row);
-                (function (row, e, w, n) {
+                (function (row, e, w, n, hasTarget) {
                     function at(ev) {
                         var r = rowsBox.getBoundingClientRect();
-                        var cx = ev.clientX - r.left;
                         var lines = [[null, daText('Worked', 'Arbejdet'), wkHM(w), null]];
-                        if (e) {
+                        if (e && e.credited) lines.push([null, daText('Days off so far', 'Fridage indtil nu'), wkHM(e.credited), null]);
+                        if (e && e.planned != null) lines.push([null, daText('Planned', 'Planlagt'), wkHM(e.planned), null]);
+                        if (hasTarget) {
+                            lines.push([null, daText('Target', 'Mål'), wkHM(e.target), null]);
                             lines.push([null, daText('Expected by today', 'Forventet til i dag'), wkHM(e.expected), null]);
-                            lines.push([null, daText('Planned', 'Planlagt'), wkHM(e.planned), null]);
-                            if (e.credited) lines.push([null, daText('Days off', 'Fridage'), wkHM(e.credited), null]);
-                            lines.push([null, daText('To plan', 'Til planen'), wkHM(Math.max(0, e.planned - w - (e.credited || 0))), null]);
+                            lines.push([null, daText('Right now', 'Lige nu'), wkSigned(e.balance), e.balance < 0 ? 'behind' : 'ahead']);
                         }
-                        rowTip.show(cx, row.offsetTop, row.offsetTop + row.offsetHeight, n || '—', e ? wkSigned(e.balance) : wkHM(w), e ? lines : []);
+                        var big = hasTarget && e.projected != null ? wkSigned(e.projected) + ' ' + daText('at the end', 'til sidst') : wkHM(w);
+                        rowTip.show(ev.clientX - r.left, row.offsetTop, row.offsetTop + row.offsetHeight, n || '—', big, lines);
                     }
                     row.addEventListener('pointermove', at);
                     row.addEventListener('pointerdown', at);
                     row.addEventListener('pointerleave', rowTip.hide);
-                })(row, e, w, n);
+                })(row, e, w, n, hasTarget);
             });
             side.appendChild(rowsBox);
         }
