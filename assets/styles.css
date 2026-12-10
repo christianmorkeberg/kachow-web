@@ -4054,3 +4054,9 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .wk-pfill { position: absolute; inset: 0 auto 0 0; display: block; }
 .wk-ptick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: currentColor; opacity: .7; }
 .wk-days > summary { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; }
+
+.wk-bars.is-hov .wk-col:not(.is-hv) .wk-bar, .wk-bars.is-hov .wk-col:not(.is-hv) .wk-target { opacity: .45; }
+.wk-bar, .wk-target { transition: opacity .12s ease; }
+.wk-prow { padding: 4px 0; margin: -4px 0; }
+.wk-prow:hover .wk-pfill, .wk-prow:hover .wk-ptick { filter: brightness(1.12); }
+.wk-tip { top: 0; }

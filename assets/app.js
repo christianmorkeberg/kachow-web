@@ -6890,10 +6890,21 @@
         if (card.trend && card.trend.length) {
             var trend = document.createElement('div');
             trend.className = 'cycle-trend';
+            var trendTip = wkTipFor(trend);
             card.trend.forEach(function (d) {
                 var col = document.createElement('div');
                 col.className = 'cycle-trend-col';
-                col.title = d.date + (d.mood ? ' · mood ' + d.mood : '') + (d.energy ? ' · energy ' + d.energy : '');
+                (function (col, d) {
+                    function at() {
+                        var rows3 = [];
+                        if (d.mood) rows3.push([moodColor(d.mood), 'Mood', String(d.mood), null]);
+                        if (d.energy) rows3.push([null, 'Energy', String(d.energy), null]);
+                        trendTip.show(col.offsetLeft + col.offsetWidth / 2, col.offsetTop, col.offsetTop + col.offsetHeight, d.date, '', rows3);
+                    }
+                    col.addEventListener('pointerenter', at);
+                    col.addEventListener('pointerdown', at);
+                    col.addEventListener('pointerleave', trendTip.hide);
+                })(col, d);
                 var dot = document.createElement('span');
                 dot.className = 'cycle-trend-mood' + (d.mood ? '' : ' empty');
                 if (d.mood) dot.style.background = moodColor(d.mood);
@@ -7693,10 +7704,16 @@
     function plugHeat(counts, label, under, tipFn) {
         var mx = Math.max.apply(null, counts.concat([1])), box = wkEl('div', 'pp-heat' + (under ? ' under' : ''));
         box.style.gridTemplateColumns = 'repeat(' + counts.length + ', 1fr)';
+        var heatTip = wkTipFor(box);
         counts.forEach(function (c, i) {
             var cell = wkEl('div', 'pp-hc', under ? '' : label(i));
             cell.style.background = c ? 'color-mix(in srgb, var(--accent) ' + Math.round(25 + 65 * c / mx) + '%, var(--panel))' : 'var(--panel-2)';
-            cell.title = tipFn(i, c);
+            (function (cell, i, c) {
+                function at() { heatTip.show(cell.offsetLeft + cell.offsetWidth / 2, cell.offsetTop, cell.offsetTop + cell.offsetHeight, String(tipFn(i, c)), '', []); }
+                cell.addEventListener('pointerenter', at);
+                cell.addEventListener('pointerdown', at);
+                cell.addEventListener('pointerleave', heatTip.hide);
+            })(cell, i, c);
             box.appendChild(cell);
         });
         if (!under) return box;
@@ -12506,13 +12523,23 @@ var worst = null;
         var span = end - start;
 
         var box = wkEl('div', 'wk-viz');
+        var tlTip = wkTipFor(box);
         var track = wkEl('div', 'wk-tl');
         segs.forEach(function (g) {
             var seg = wkEl('span', 'wk-seg' + (g.x.ongoing ? ' is-live' : ''));
             seg.style.left = (100 * (g.s - start) / span) + '%';
             seg.style.width = Math.max(1.5, 100 * (g.e - g.s) / span) + '%';
             if (!g.x.ongoing) seg.style.background = colorOf(g.x.place || '');
-            seg.title = g.x.in + ' – ' + (g.x.out || daText('now', 'nu')) + (g.x.place ? ' · ' + g.x.place : '') + ' · ' + g.x.duration;
+            (function (seg, g) {
+                function at() {
+                    var hb = box.getBoundingClientRect(), sb = seg.getBoundingClientRect();
+                    tlTip.show(sb.left - hb.left + sb.width / 2, track.offsetTop, track.offsetTop + track.offsetHeight, g.x.in + ' – ' + (g.x.out || daText('now', 'nu')), g.x.duration || '',
+                        g.x.place ? [[colorOf(g.x.place), g.x.place, '', null]] : []);
+                }
+                seg.addEventListener('pointerenter', at);
+                seg.addEventListener('pointerdown', at);
+                seg.addEventListener('pointerleave', tlTip.hide);
+            })(seg, g);
             track.appendChild(seg);
         });
         box.appendChild(track);
@@ -12554,6 +12581,34 @@ var worst = null;
     }
 
     // A readable name for one bar ("Tue 13 Oct", "Week of 12 Oct", "Oct 2026").
+    // The hours card's hover tooltip (same look as the plug charts' .pp-tip): a title, a bold figure, and rows of [dot colour, label, value, class].
+    function wkTipFor(host) {
+        host.style.position = 'relative';
+        var tip = wkEl('div', 'pp-tip wk-tip');
+        tip.style.display = 'none';
+        host.appendChild(tip);
+        return {
+            hide: function () { tip.style.display = 'none'; },
+            show: function (cx, anchorTop, anchorBottom, title, big, rows) {
+                tip.textContent = '';
+                if (title) tip.appendChild(wkEl('div', 'pp-tip-t', title));
+                if (big) tip.appendChild(wkEl('b', null, big));
+                (rows || []).forEach(function (r) {
+                    var row = wkEl('div', 'pp-tip-r' + (r[3] ? ' ' + r[3] : ''));
+                    if (r[0]) { var dot = wkEl('i', 'pu-tdot'); dot.style.background = r[0]; row.appendChild(dot); }
+                    row.appendChild(document.createTextNode(r[1]));
+                    row.appendChild(wkEl('b', null, r[2]));
+                    tip.appendChild(row);
+                });
+                tip.style.display = '';
+                var tw = tip.offsetWidth, th = tip.offsetHeight, hw = host.clientWidth;
+                tip.style.left = Math.max(0, Math.min(hw - tw, cx - tw / 2)) + 'px';
+                var top = anchorTop === null ? 0 : anchorTop - th - 6;
+                tip.style.top = (top >= 0 ? top : anchorBottom + 6) + 'px';
+            }
+        };
+    }
+
     function wkBarTitle(card, b) {
         if (b.from && b.from === b.to) return wkDayLabel(b.from, b.sub || b.label);
         if (card.bucket_word === 'month') return b.label + ' ' + b.sub;
@@ -12864,12 +12919,12 @@ var worst = null;
             var H = 56, max = Math.max.apply(null, bars.map(function (b) { return b.minutes; }).concat(oneSc ? bars.map(function (b) { return b.sch && b.sch[0] ? b.sch[0].target : 0; }) : []).concat([1]));
             var every = bars.length <= 12 ? 1 : Math.ceil(bars.length / 8);
             barsBox = wkEl('div', 'wk-viz');
+            var dayTip = wkTipFor(barsBox);
             var grid = wkEl('div', 'wk-bars' + (bars.length > 16 ? ' dense' : ''));
             bars.forEach(function (b, idx) {
                 var col = wkEl('button', 'wk-col' + (b.minutes === 0 ? ' is-empty' : '') + (b.ongoing ? ' is-live' : '')
                     + (b.from && b.from <= todayIso && todayIso <= (b.to || b.from) ? ' is-today' : ''));
                 col.type = 'button';
-                col.title = wkBarTitle(card, b) + ' · ' + (b.minutes ? wchFmtMin(b.minutes) : '–');
                 var bar = wkEl('span', 'wk-bar');
                 bar.style.height = (b.minutes > 0 ? Math.max(5, Math.round(H * b.minutes / max)) : 3) + 'px';
                 if (card.stacked && b.split) {
@@ -12891,6 +12946,21 @@ var worst = null;
                 }
                 col.appendChild(wkEl('span', 'wk-lab', (idx % every === 0 || idx === bars.length - 1) ? String(b.label) : ''));
                 col.addEventListener('click', function () { choose(idx === sel && complete ? null : idx); });
+                (function (col, b) {
+                    function at() {
+                        var hb = barsBox.getBoundingClientRect(), cb = col.getBoundingClientRect();
+                        var rows2 = [];
+                        if (card.stacked && b.split) b.split.forEach(function (m, si) { if (m) rows2.push([seriesColor(si), (places[si] && places[si].place) || '—', wchFmtMin(m), null]); });
+                        if (oneSc && b.sch && b.sch[0] && b.sch[0].target > 0) rows2.push([null, daText('Target', 'Mål'), wkHM(b.sch[0].target), null]);
+                        grid.classList.add('is-hov');
+                        cols.forEach(function (c) { c.classList.toggle('is-hv', c === col); });
+                        dayTip.show(cb.left - hb.left + cb.width / 2, null, 0, wkBarTitle(card, b), b.minutes ? wchFmtMin(b.minutes) : '–', rows2);
+                    }
+                    function off() { grid.classList.remove('is-hov'); cols.forEach(function (c) { c.classList.remove('is-hv'); }); dayTip.hide(); }
+                    col.addEventListener('pointerenter', at);
+                    col.addEventListener('pointerdown', at);
+                    col.addEventListener('pointerleave', off);
+                })(col, b);
                 cols.push(col);
                 grid.appendChild(col);
             });
@@ -12911,6 +12981,7 @@ var worst = null;
             // ONE scale for every row (the longest planned or worked), so equal bars mean equal hours.
             var scaleAll = Math.max.apply(null, rowNames.map(function (n) { return Math.max(workedOf(n), planBy[n] ? planBy[n].planned : 0); }).concat([1]));
             var rowsBox = wkEl('div', 'wk-prows');
+            var rowTip = wkTipFor(rowsBox);
             rowNames.forEach(function (n, ri) {
                 var e = planBy[n], w = workedOf(n);
                 var row = wkEl('div', 'wk-prow' + (e && e.balance < 0 ? ' behind' : ''));
@@ -12934,9 +13005,25 @@ var worst = null;
                     tk.style.left = (100 * e.expected / scale) + '%';
                     track.appendChild(tk);
                 }
-                if (e) track.title = daText('Worked ', 'Arbejdet ') + wkHM(w) + ' · ' + daText('expected by today ', 'forventet til i dag ') + wkHM(e.expected) + ' · ' + daText('planned ', 'planlagt ') + wkHM(e.planned);
                 row.appendChild(track);
                 rowsBox.appendChild(row);
+                (function (row, e, w, n) {
+                    function at(ev) {
+                        var r = rowsBox.getBoundingClientRect();
+                        var cx = ev.clientX - r.left;
+                        var lines = [[null, daText('Worked', 'Arbejdet'), wkHM(w), null]];
+                        if (e) {
+                            lines.push([null, daText('Expected by today', 'Forventet til i dag'), wkHM(e.expected), null]);
+                            lines.push([null, daText('Planned', 'Planlagt'), wkHM(e.planned), null]);
+                            if (e.credited) lines.push([null, daText('Days off', 'Fridage'), wkHM(e.credited), null]);
+                            lines.push([null, daText('To plan', 'Til planen'), wkHM(Math.max(0, e.planned - w - (e.credited || 0))), null]);
+                        }
+                        rowTip.show(cx, row.offsetTop, row.offsetTop + row.offsetHeight, n || '—', e ? wkSigned(e.balance) : wkHM(w), e ? lines : []);
+                    }
+                    row.addEventListener('pointermove', at);
+                    row.addEventListener('pointerdown', at);
+                    row.addEventListener('pointerleave', rowTip.hide);
+                })(row, e, w, n);
             });
             side.appendChild(rowsBox);
         }
