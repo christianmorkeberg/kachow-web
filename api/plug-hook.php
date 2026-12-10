@@ -7,7 +7,7 @@ declare(strict_types=1);
  * user's private 'shelly' token (the same one the gateway script carries).
  *
  *   GET ?t=<token>&plug=<device id>&w=<watts>[&wh=<the plug's energy counter, Wh>&on=1&v=<volts>&ts=<unix seconds>]
- *   -> { ok: true }
+ *   -> { ok: true[, set: 0|1] }   `set` = a switch command waiting for this plug (from the assistant's set_plug): the script switches the plug to it
  */
 
 require __DIR__ . '/../bootstrap.php';
@@ -41,10 +41,17 @@ try {
         reply(400, ['ok' => false, 'error' => 'no watts in the report']);
     }
     $wh = $num('wh');
-    $res = (new PlugPower())->record(
+    $plugs = new PlugPower();
+    $res = $plugs->record(
         $userId, (string) ($_GET['plug'] ?? ''), $w, $wh !== null && $wh >= 0 ? $wh : null,
         isset($_GET['on']) ? $_GET['on'] === '1' : null, $num('v'), $num('ts') !== null ? (int) $num('ts') : null
     );
+    if ($res['ok']) {
+        $want = $plugs->pendingSwitch($userId, (string) ($_GET['plug'] ?? ''));
+        if ($want !== null) {
+            $res['set'] = $want ? 1 : 0;
+        }
+    }
     reply($res['ok'] ? 200 : 400, $res);
 } catch (\Throwable $e) {
     error_log('plug-hook.php: ' . $e->getMessage());
