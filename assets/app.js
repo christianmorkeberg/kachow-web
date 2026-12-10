@@ -7689,6 +7689,25 @@
         svg.addEventListener('pointerleave', hide);
         svg.style.touchAction = 'pan-y';
     }
+    // A row of cells shaded by how many runs fall in it (hour of day, weekday), with a short label under or in each; the tooltip has the count.
+    function plugHeat(counts, label, under, tipFn) {
+        var mx = Math.max.apply(null, counts.concat([1])), box = wkEl('div', 'pp-heat' + (under ? ' under' : ''));
+        box.style.gridTemplateColumns = 'repeat(' + counts.length + ', 1fr)';
+        counts.forEach(function (c, i) {
+            var cell = wkEl('div', 'pp-hc', under ? '' : label(i));
+            cell.style.background = c ? 'color-mix(in srgb, var(--accent) ' + Math.round(25 + 65 * c / mx) + '%, var(--panel))' : 'var(--panel-2)';
+            cell.title = tipFn(i, c);
+            box.appendChild(cell);
+        });
+        if (!under) return box;
+        var out = wkEl('div', 'pp-heatwrap');
+        out.appendChild(box);
+        var lab = wkEl('div', 'pp-heatlab');
+        lab.style.gridTemplateColumns = 'repeat(' + counts.length + ', 1fr)';
+        counts.forEach(function (c, i) { lab.appendChild(wkEl('span', null, label(i))); });
+        out.appendChild(lab);
+        return out;
+    }
     var plugProfSel = { sel: undefined, prog: undefined, off: {}, pick: {} };   // what was picked survives the live refresh that redraws the card
     try { plugProfSel.off = JSON.parse(localStorage.getItem('kachowPlanOff') || '{}') || {}; } catch (e) { plugProfSel.off = {}; }
     function plugColor(card, plug) {
@@ -7773,7 +7792,7 @@
         ph.forEach(function (p) { pmin = Math.min(pmin, p[1]); pmax = Math.max(pmax, p[1]); });
         var lo = Math.max(0, pmin - (pmax - pmin) * .15), py = 16, pH = 46;
         function Y(v) { return py + pH - pH * (v - lo) / ((pmax - lo) || 1); }
-        var rowH = 20, pitch = 42, top = py + pH + 24, H = top + items.length * pitch + 8;
+        var rowH = 20, pitch = 50, top = py + pH + 24, H = top + items.length * pitch + 8;
         var o = '<text class="pl-unit" x="' + padL + '" y="9">kr/kWh</text>';
         var d = '';
         ph.forEach(function (p, i) { var a = Math.max(t0, p[0]); d += (i ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(p[1]).toFixed(1) + 'L' + X(p[0] + 3600).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
@@ -7797,7 +7816,17 @@
                 var tt2 = (c[1] - cmin) / ((cmax - cmin) || 1);
                 o += '<rect x="' + X(c[0]).toFixed(1) + '" y="' + y + '" width="' + (X(c[0] + 900) - X(c[0]) + .7).toFixed(2) + '" height="' + rowH + '" style="fill:color-mix(in srgb, var(--accent) ' + Math.round(10 + 80 * tt2) + '%, var(--panel))"/>';
             });
-            if (it.g.best) { var bx = X(it.g.best.ts + 450); o += '<line x1="' + bx.toFixed(1) + '" y1="' + (y - 3) + '" x2="' + bx.toFixed(1) + '" y2="' + (y + rowH + 3) + '" style="stroke:' + it.color + '" stroke-width="2.5"/>'; }
+var worst = null;
+            cv.forEach(function (c) { if (worst === null || c[1] > worst[1]) worst = c; });
+            var bxp = it.g.best ? X(it.g.best.ts + 450) : null, wxp = worst ? X(worst[0] + 450) : null;
+            function lab(x, txt, cls) { return '<text class="' + cls + '" x="' + Math.min(Math.max(x, 22), W - 22).toFixed(1) + '" y="' + (y + rowH + 12) + '" text-anchor="middle">' + txt + '</text>'; }
+            if (worst && cmax > cmin) {
+                o += '<line x1="' + wxp.toFixed(1) + '" y1="' + (y - 1) + '" x2="' + wxp.toFixed(1) + '" y2="' + (y + rowH + 1) + '" class="pl-wline"/>';
+                if (bxp === null || Math.abs(bxp - wxp) > 40) o += lab(wxp, plugFmtKr(worst[1]), 'pl-wlab');
+            }
+            if (it.g.best) {
+                o += '<line x1="' + bxp.toFixed(1) + '" y1="' + (y - 3) + '" x2="' + bxp.toFixed(1) + '" y2="' + (y + rowH + 3) + '" style="stroke:' + it.color + '" stroke-width="2.5"/>' + lab(bxp, plugFmtKr(it.g.best.cost), 'pl-blab');
+            }
             rows.push({ y: y, cv: cv });
         });
         o += '<line class="pl-hline" x1="0" y1="' + (py + 12) + '" x2="0" y2="' + y0 + '" style="display:none"/>';
@@ -7874,15 +7903,23 @@
         sel = progs.filter(function (g) { return String(g.n) === progKey; })[0] || progs[0];
         sel.plug = sel0.plug;
 
-        var stats = wkEl('div', 'pp-stats');
-        [[plugNum(sel.kwh, 2) + ' kWh', daText('typical run', 'typisk kørsel')], [plugDur(sel.typical_min), daText('takes', 'varer')], [plugFmtW(sel.peak_w), daText('peak', 'spids')],
-         [String(sel.runs), daText(sel.runs === 1 ? 'run seen' : 'runs seen', sel.runs === 1 ? 'kørsel set' : 'kørsler set')]].forEach(function (x) {
-            var c = wkEl('div', 'pp-stat');
-            c.appendChild(wkEl('b', null, x[0]));
-            c.appendChild(wkEl('span', null, x[1]));
-            stats.appendChild(c);
-        });
-        wrap.appendChild(stats);
+        function statRow(list) {
+            var row = wkEl('div', 'pp-stats');
+            list.forEach(function (x) {
+                var c = wkEl('div', 'pp-stat');
+                c.appendChild(wkEl('b', null, x[0]));
+                c.appendChild(wkEl('span', null, x[1]));
+                row.appendChild(c);
+            });
+            return row;
+        }
+        var cs = sel.cost_stats;
+        wrap.appendChild(statRow([[plugNum(sel.kwh, 2) + ' kWh', daText('typical run', 'typisk kørsel')], [plugDur(sel.typical_min), daText('takes', 'varer')],
+            cs ? [plugFmtKr(cs.median), daText('typical cost', 'typisk pris')] : [plugFmtW(sel.peak_w), daText('peak', 'spids')],
+            [String(sel.runs), daText(sel.runs === 1 ? 'run seen' : 'runs seen', sel.runs === 1 ? 'kørsel set' : 'kørsler set')]]));
+        if (sel.missed && sel.missed.n >= 2 && sel.missed.kr >= 0.05) {
+            wrap.appendChild(wkEl('div', 'pp-best', daText('Starting each at the cheapest time within 24 h would have saved ' + plugFmtKr(sel.missed.kr) + ' (' + sel.missed.pct + '%) on these ' + sel.missed.n + ' runs.', 'Havde hver kørsel startet på det billigste tidspunkt inden for 24 timer, havde det sparet ' + plugFmtKr(sel.missed.kr) + ' (' + sel.missed.pct + '%) på disse ' + sel.missed.n + ' kørsler.')));
+        }
         wrap.appendChild(wkEl('div', 'pp-sub', daText('Power during one run', 'Effekt under én kørsel')));
         var chart = wkEl('div', 'pp-chart');
         plugProfileMount(chart, sel);
@@ -7897,6 +7934,34 @@
                 : daText('Nothing fits before ' + sel.plan.finish_by + '.', 'Intet passer inden ' + sel.plan.finish_by + '.')));
         }
 
+        if (many) {
+            var cmp = wkEl('ul', 'pp-runs pp-cmp');
+            progs.forEach(function (g) {
+                var li = wkEl('li');
+                li.setAttribute('role', 'button');
+                li.appendChild(wkEl('span', g.n === sel.n ? 'on' : null, g.label));
+                li.appendChild(wkEl('span', 'muted', plugDur(g.typical_min) + ' · ' + g.runs + (g.runs === 1 ? daText(' run', ' kørsel') : daText(' runs', ' kørsler'))));
+                li.appendChild(wkEl('b', null, plugNum(g.kwh, 2) + ' kWh' + (g.cost_stats ? ' · ' + plugFmtKr(g.cost_stats.median) : '')));
+                li.addEventListener('click', function () { plugProfSel.pick[sel0.plug] = String(g.n); buildPlugProfile(wrap, card, sel0.plug, String(g.n)); });
+                cmp.appendChild(li);
+            });
+            wrap.appendChild(wkEl('div', 'pp-sub', daText('Programmes', 'Programmer')));
+            wrap.appendChild(cmp);
+        }
+        var hb = sel.habits;
+        if (hb && sel.runs >= 3) {
+            wrap.appendChild(wkEl('div', 'pp-sub', daText('When you run it', 'Hvornår du kører den')));
+            var dayLab = daText(['M', 'T', 'W', 'T', 'F', 'S', 'S'], ['M', 'T', 'O', 'T', 'F', 'L', 'S']);
+            wrap.appendChild(plugHeat(hb.hours, function (i) { return i % 6 === 0 ? ('0' + i).slice(-2) : ''; }, true, function (i, c) { return ('0' + i).slice(-2) + ':00 · ' + c; }));
+            wrap.appendChild(plugHeat(hb.days, function (i) { return dayLab[i]; }, false, function (i, c) { return dayLab[i] + ' · ' + c; }));
+        }
+        var per = sel0.period;
+        if (per && per.per_month_kwh > 0) {
+            wrap.appendChild(wkEl('div', 'pp-sub', daText('A month at this pace', 'En måned i dette tempo')));
+            wrap.appendChild(statRow([[plugNum(per.per_month_kwh, 1) + ' kWh', daText('energy', 'energi')], per.per_month_kr != null ? [plugFmtKr(per.per_month_kr), daText('cost', 'pris')] : ['–', daText('cost', 'pris')],
+                [per.share_pct != null ? per.share_pct + '%' : '–', daText('of all plugs', 'af alle stik')]]));
+        }
+
         if ((sel.recent || []).length) {
             wrap.appendChild(wkEl('div', 'pp-sub', daText('Latest runs', 'Seneste kørsler')));
             var ul = wkEl('ul', 'pp-runs');
@@ -7904,7 +7969,7 @@
                 var li = wkEl('li');
                 li.appendChild(wkEl('span', null, r.at));
                 li.appendChild(wkEl('span', 'muted', plugDur(r.minutes) + ' · ' + plugFmtW(r.peak_w)));
-                li.appendChild(wkEl('b', null, plugNum(r.kwh, 2) + ' kWh'));
+                li.appendChild(wkEl('b', null, plugNum(r.kwh, 2) + ' kWh' + (r.cost != null ? ' · ' + plugFmtKr(r.cost) : '')));
                 ul.appendChild(li);
             });
             wrap.appendChild(ul);
