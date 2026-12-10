@@ -4051,6 +4051,7 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .wk-prow.behind .wk-pbal { color: var(--error, #d9534f); }
 .wk-pbar { position: relative; height: 6px; margin-top: 6px; background: color-mix(in srgb, currentColor 5%, transparent); }
 .wk-pbar[style*="--plan"]::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--plan); background: color-mix(in srgb, currentColor 12%, transparent); }
+.wk-ppaid { position: absolute; top: 0; bottom: 0; display: block; background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .wk-pplan { position: absolute; top: 0; bottom: 0; display: block; background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .wk-pfill { position: absolute; inset: 0 auto 0 0; display: block; }
 .wk-ptick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: currentColor; opacity: .7; }
@@ -4065,3 +4066,5 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pp-tip-r.behind b { color: var(--error, #d9534f); }
 .pp-tip-r.ahead b { color: var(--success, #2f9e6b); }
 .wk-pplus { color: var(--muted); margin-left: 4px; font-size: 13px; }
+.wk-pvals-sub { display: block; margin-top: 2px; font-size: 13px; }
+.wk-pvals-sub b { font-size: 14px; }

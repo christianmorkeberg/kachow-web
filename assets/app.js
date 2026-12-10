@@ -12978,9 +12978,11 @@ var worst = null;
         (card.plan || []).forEach(function (e) { if (!rowSeen[e.place]) { rowNames.push(e.place); rowSeen[e.place] = true; } });
         if (rowNames.length) {
             var workedOf = function (n) { var pi = placeIdx.hasOwnProperty(n) ? places[placeIdx[n]] : null; return pi ? (pi.minutes || 0) : (planBy[n] ? planBy[n].worked : 0); };
-            // What a row's track is: the target when there is one, else what is planned (the calendar). ONE scale for every row, so equal bars mean equal hours.
-            var goalOf = function (e) { return e ? (e.target != null ? e.target : (e.planned || 0)) : 0; };
-            var scaleAll = Math.max.apply(null, rowNames.map(function (n) { var e = planBy[n]; return Math.max(workedOf(n), goalOf(e), e && e.planned ? e.planned : 0); }).concat([1]));
+            // A row: worked so far, + paid off (days you are paid off, ahead too), + planned (calendar days from tomorrow × 7.5 h), against the target when there is one.
+            // The track is the target (or, with none, worked + planned). ONE scale for every row, so equal bars mean equal hours.
+            var sumOf = function (n) { var e = planBy[n]; return workedOf(n) + (e ? (e.paid_off || 0) + (e.planned || 0) : 0); };
+            var goalOf = function (n) { var e = planBy[n]; return e && e.target != null ? e.target : sumOf(n); };
+            var scaleAll = Math.max.apply(null, rowNames.map(function (n) { return Math.max(sumOf(n), goalOf(n)); }).concat([1]));
             var rowsBox = wkEl('div', 'wk-prows');
             var rowTip = wkTipFor(rowsBox);
             rowNames.forEach(function (n) {
@@ -12992,19 +12994,25 @@ var worst = null;
                 top.appendChild(wkEl('span', 'wk-name', n || '—'));
                 var vals = wkEl('span', 'wk-pvals');
                 vals.appendChild(wkEl('b', null, wkHM(w)));
-                if (hasTarget && e.planned != null && e.planned > w) vals.appendChild(wkEl('span', 'wk-pplus', '+ ' + wkHM(e.planned - w)));   // still lined up (days off + calendar to come): worked + this = the plan
-                if (e && goalOf(e)) vals.appendChild(wkEl('span', 'wk-pof', '/ ' + wkHM(goalOf(e))));
-                top.appendChild(vals);
+                if (e && e.paid_off) vals.appendChild(wkEl('span', 'wk-pplus', '+ ' + wkHM(e.paid_off)));
+                if (e && e.planned) vals.appendChild(wkEl('span', 'wk-pplus', '+ ' + wkHM(e.planned)));
+                if (hasTarget) vals.appendChild(wkEl('span', 'wk-pof', '/ ' + wkHM(e.target)));
+                var multiVals = e && (e.paid_off || e.planned || hasTarget);
+                if (!multiVals) top.appendChild(vals);   // a plain workplace: name and hours on one line
                 if (hasTarget && e.projected != null) top.appendChild(wkEl('span', 'wk-pbal', wkSigned(e.projected)));
                 row.appendChild(top);
+                if (multiVals) { vals.classList.add('wk-pvals-sub'); row.appendChild(vals); }   // the sum on its own line, so nothing is squeezed
                 var track = wkEl('div', 'wk-pbar');
-                if (e && goalOf(e)) track.style.setProperty('--plan', (100 * goalOf(e) / scaleAll) + '%');
-                if (hasTarget && e.planned != null && e.planned > w) {   // what is lined up beyond what is worked: days off + calendar days to come
-                    var seg = wkEl('i', 'wk-pplan');
-                    seg.style.left = (100 * w / scaleAll) + '%';
-                    seg.style.width = (100 * (e.planned - w) / scaleAll) + '%';
+                if (e && goalOf(n)) track.style.setProperty('--plan', (100 * goalOf(n) / scaleAll) + '%');
+                var at0 = w;
+                [[e && e.paid_off, 'wk-ppaid'], [e && e.planned, 'wk-pplan']].forEach(function (sg) {
+                    if (!sg[0]) return;
+                    var seg = wkEl('i', sg[1]);
+                    seg.style.left = (100 * at0 / scaleAll) + '%';
+                    seg.style.width = (100 * sg[0] / scaleAll) + '%';
                     track.appendChild(seg);
-                }
+                    at0 += sg[0];
+                });
                 var fill = wkEl('i', 'wk-pfill');
                 fill.style.width = Math.min(100, 100 * w / scaleAll) + '%';
                 fill.style.background = multi ? colorOf(n) : 'var(--accent)';
@@ -13020,9 +13028,9 @@ var worst = null;
                     function at(ev) {
                         var r = rowsBox.getBoundingClientRect();
                         var lines = [[null, daText('Worked', 'Arbejdet'), wkHM(w), null]];
-                        if (e && e.credited_all) lines.push([null, '+ ' + daText('Days off', 'Fridage'), wkHM(e.credited_all), null]);
-                        if (e && e.remaining != null) lines.push([null, '+ ' + daText('Calendar to come', 'Kalender fremover'), wkHM(e.remaining), null]);
-                        if (e && e.planned != null) lines.push([null, '= ' + daText('Planned in total', 'Planlagt i alt'), wkHM(e.planned), null]);
+                        if (e && e.paid_off != null) lines.push([null, daText('Paid off', 'Afspadseret'), wkHM(e.paid_off), null]);
+                        if (e && e.planned != null) lines.push([null, daText('Planned from tomorrow', 'Planlagt fra i morgen'), wkHM(e.planned), null]);
+                        if (e && e.total != null) lines.push([null, daText('Worked + paid off + planned', 'Arbejdet + afspadseret + planlagt'), wkHM(e.total), null]);
                         if (hasTarget) {
                             lines.push([null, daText('Target', 'Mål'), wkHM(e.target), null]);
                             lines.push([null, daText('Expected by today', 'Forventet til i dag'), wkHM(e.expected), null]);
