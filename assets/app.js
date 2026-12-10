@@ -1267,19 +1267,19 @@
         lists:         ['list-checks', 'Lists'],
         train:         ['dumbbell', 'Train'],
         reminders:     ['alarm-clock', 'Reminders'],
-        loan_pack:     ['book-open', 'Regnskabspakke'],
+        loan_pack:     ['package', 'Regnskabspakke'],
         workout_timer: ['timer', 'Workout timer'],
-        workout_plan:  ['dumbbell', 'Workout plan'],
+        workout_plan:  ['clipboard-list', 'Workout plan'],
         calendar_month: ['calendar', 'Month'],
         weather:       ['cloud-sun', 'Weather'],
         work_hours:    ['clock', 'Work hours'],
         work_chart:    ['chart-column', 'Work hours'],
         chart:         ['chart-column', 'Chart'],
         power_prices:  ['zap', 'Electricity'],
-        plug_power:    ['zap', 'Plug power'],
-        plug_profile:  ['zap', 'Appliance profiles'],
+        plug_power:    ['plug', 'Plugs'],
+        plug_profile:  ['plug', 'Plugs'],
         work_log:      ['notebook-pen', 'Work log'],
-        progression:   ['trending-up', 'Progression'],
+        progression:   ['chart-line', 'Progression'],
         cycle:         ['moon', 'Cycle'],
         receipt:       ['receipt', 'Receipt'],
         expenses:      ['credit-card', 'Expenses'],
@@ -1302,7 +1302,7 @@
         settings:      ['settings', 'Settings'],
         home_cards:    ['list-checks', 'Start cards'],
         home:          ['house', 'Home'],
-        training_program: ['dumbbell', 'Programme'],
+        training_program: ['clipboard-list', 'Programme'],
         appearance:    ['palette', 'Appearance'],
         notice:        ['circle-alert', 'Note']
     };
@@ -1742,8 +1742,9 @@
     // e.g. right after restoring it from the rail. Other kinds keep their snapshot.
     // The panel card as the server has it now. `live` = the automatic refresh: it leaves the card ALONE when nothing changed (no flicker, no scroll jump) and
     // when the user is typing in it; an explicit refresh (the button, opening the card, a tap on the card itself) always redraws.
+    // (`use` = a plugs card's live consumption: that card's own 5 s timer keeps it current, so it must not count as a change)
     function cardSig(c) {
-        try { return JSON.stringify(c, function (k, v) { return (k === 'cached_at' || k === 'age_s' || k === 'generated_at') ? undefined : v; }); } catch (e) { return null; }
+        try { return JSON.stringify(c, function (k, v) { return (k === 'cached_at' || k === 'age_s' || k === 'generated_at' || k === 'use') ? undefined : v; }); } catch (e) { return null; }
     }
     function userIsEditingInPanel() {
         var a = document.activeElement;
@@ -2082,10 +2083,9 @@
         places:          { kind: 'places',         icon: 'map',           en: 'Places',          da: 'Steder',         load: function () { return postJson('/api/places.php', { action: 'list' }); } },
         inbox:           { kind: 'email_list',     icon: 'inbox',         en: 'Inbox',           da: 'Indbakke',       load: cardFromUrl('/api/email-list.php?limit=20', cardOrFail) },
         train:           { kind: 'train',          icon: 'dumbbell',      en: 'Train',           da: 'Træning',        load: cardFromUrl('/api/train.php', cardOrFail) },
-        training_program: { kind: 'training_program', icon: 'dumbbell',    en: 'Training programme', da: 'Træningsprogram', load: cardFromUrl('/api/card.php?for=training_program', cardOrFail) },
-        progression:     { kind: 'progression',    icon: 'trending-up',   en: 'Progress',        da: 'Fremgang',       load: function () { return postJson('/api/workout-progress.php', {}); } },
-        plug_power:      { kind: 'plug_power',     icon: 'zap',           en: 'Plug power',      da: 'Stikkontakter',  load: cardFromUrl('/api/card.php?for=plug_power', cardOrFail) },
-        plug_profile:    { kind: 'plug_profile',   icon: 'zap',           en: 'Appliance profiles', da: 'Apparatprofiler', load: cardFromUrl('/api/card.php?for=plug_profile', cardOrFail) },
+        training_program: { kind: 'training_program', icon: 'clipboard-list',    en: 'Training programme', da: 'Træningsprogram', load: cardFromUrl('/api/card.php?for=training_program', cardOrFail) },
+        progression:     { kind: 'progression',    icon: 'chart-line',   en: 'Progress',        da: 'Fremgang',       load: function () { return postJson('/api/workout-progress.php', {}); } },
+        plug_profile:    { kind: 'plug_profile',   icon: 'plug',           en: 'Plugs', da: 'Stikkontakter', load: cardFromUrl('/api/card.php?for=plug_profile', cardOrFail) },
         power_prices:    { kind: 'power_prices',   icon: 'zap',           en: 'Power prices',    da: 'Elpriser',       load: cardFromUrl('/api/card.php?for=power_prices', cardOrFail) },
         settings:        { kind: 'settings',       icon: 'settings',      en: 'Settings',        da: 'Indstillinger',  load: cardFromUrl('/api/settings.php?card=1', cardOrFail) },
         appearance:      { kind: 'appearance',     icon: 'palette',       en: 'Appearance',      da: 'Udseende',       load: function () { var p = themePair(); return Promise.resolve({ kind: 'appearance', theme: themeChoice(), theme_dark: p.dark, theme_light: p.light }); } },
@@ -2093,7 +2093,7 @@
         recruiter:       { kind: 'recruiter',       icon: 'briefcase',          en: 'Recruiter',       da: 'Rekruttering',   load: cardFromUrl('/api/recruiter.php') },
         dev_ideas:       { kind: 'dev_ideas',       icon: 'lightbulb',     en: 'Dev ideas',       da: 'Udviklingsidéer', load: cardFromUrl('/api/dev-ideas.php') },
         timer:           { kind: 'workout_timer',   icon: 'timer',         en: 'Timer',           da: 'Timer',          load: function () { return Promise.resolve({ kind: 'workout_timer' }); } },
-        loan_pack:       { kind: 'loan_pack',       icon: 'book-open',     en: 'Regnskabspakke',  da: 'Regnskabspakke', load: cardFromUrl('/api/loanpack.php') }
+        loan_pack:       { kind: 'loan_pack',       icon: 'package',     en: 'Regnskabspakke',  da: 'Regnskabspakke', load: cardFromUrl('/api/loanpack.php') }
     };
     // The "All cards" list is shown in these groups (key lists must name HOME_CARDS keys; anything unlisted still shows, last).
     var CARD_GROUPS = [
@@ -2101,16 +2101,16 @@
         ['Day', 'Dagen', ['calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer']],
         ['Training', 'Træning', ['train', 'training_program', 'progression']],
         ['Books', 'Regnskab', ['books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack']],
-        ['Assistant', 'Assistent', ['scheduled_tasks', 'home', 'power_prices', 'plug_power', 'plug_profile', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas']]
+        ['Assistant', 'Assistent', ['scheduled_tasks', 'home', 'power_prices', 'plug_profile', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas']]
     ];
-    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'plug_power', 'plug_profile', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
+    var HOME_CARD_ORDER = ['work_hours', 'work_week', 'work_log', 'calendar', 'reminders', 'lists', 'location', 'places', 'inbox', 'cycle', 'timer', 'train', 'training_program', 'progression', 'books', 'moms', 'cash', 'pl', 'mileage', 'loan_pack', 'scheduled_tasks', 'home', 'power_prices', 'plug_profile', 'settings', 'appearance', 'feedback', 'recruiter', 'dev_ideas'];
     HOME_CARD_ORDER = HOME_CARD_ORDER.filter(function (k) { return HOME_CARDS[k]; });   // a key without a card can never break the pickers
     var homeCards = [];             // the chosen keys, in order ([] = the default rail, nothing opened at start)
     var homeCardsReady = null;      // resolves with homeCards once the saved setting is read
 
     function cleanHomeCards(list) {
         var out = [];
-        (list || []).forEach(function (k) { if (HOME_CARDS[k] && out.indexOf(k) === -1) out.push(k); });
+        (list || []).forEach(function (k) { if (k === 'plug_power') k = 'plug_profile'; if (HOME_CARDS[k] && out.indexOf(k) === -1) out.push(k); });   // the plug power card is part of 'Plugs' now
         return out;
     }
     // The start-card picker's list (checkbox + order per row), shared by the ☰ menu modal and the chat card:
@@ -7711,7 +7711,7 @@
     var plugProfSel = { sel: undefined, prog: undefined, off: {}, pick: {} };   // what was picked survives the live refresh that redraws the card
     try { plugProfSel.off = JSON.parse(localStorage.getItem('kachowPlanOff') || '{}') || {}; } catch (e) { plugProfSel.off = {}; }
     function plugColor(card, plug) {
-        var ids = (card.plugs || []).map(function (p) { return p.plug; }).sort();
+        var ids = ((card.use && card.use.plugs) || card.plugs || []).map(function (p) { return p.plug; }).sort();   // one colour per plug in every view of the card
         return seriesColor(Math.max(0, ids.indexOf(plug)));
     }
     // The programme an appliance is planned with: the one picked in its detail view, else its biggest.
@@ -7728,13 +7728,259 @@
         if (diff === 1) return daText('tomorrow', 'i morgen');
         return new Date(ts * 1000).toLocaleDateString(daText('en-GB', 'da-DK'), { weekday: 'long' });
     }
+    // ---- Plugs card: the live ring and the consumption view ----------------------------------------------------------------------------------------
+    // The merged 'Plugs' card opens on the planner ("When should I run them?"). A small ring in its corner shows what the plugs draw right now; tapping it opens the
+    // consumption view (period, stacked bars per plug, one row per plug). Both refresh themselves every 5 s while on screen: the numbers are patched in place.
+    var plugUseSt = { period: 'today', data: null };
+    // An icon for the plug from what the user called it ("Dishwasher", "Opvaskemaskine", "Tørretumbler"); the plain plug when nothing fits. The dish test comes first: "dishwasher" contains "wash".
+    function plugIconFor(label) {
+        var l = String(label || '').toLowerCase();
+        var map = [[/opvask|dish/, 'utensils'], [/vask|wash|laundry/, 'washing-machine'], [/tør|dry|tumbl/, 'wind'], [/køl|fryser|frys|fridge|freez/, 'refrigerator'], [/lamp|lys|light/, 'lamp'],
+            [/\btv\b|fjernsyn|telev/, 'tv'], [/mikro|micro|ovn|oven/, 'microwave'], [/router|wifi|modem/, 'router'], [/laptop/, 'laptop'], [/\bpc\b|computer|skærm|monitor|desk|screen/, 'monitor']];
+        for (var i = 0; i < map.length; i++) if (map[i][0].test(l)) return map[i][1];
+        return 'plug';
+    }
+    // A ring that fills with the draw (square-root scale so 100 W is visible next to a 2 kW kettle), the watts in the middle.
+    function plugRing(size, sw) {
+        var r = (size - sw) / 2, c = 2 * Math.PI * r, m = size / 2;
+        var el = wkEl('span', 'pr' + (size > 50 ? ' big' : ''));
+        el.style.width = el.style.height = size + 'px';
+        el.innerHTML = '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle class="pr-track" cx="' + m + '" cy="' + m + '" r="' + r + '" stroke-width="' + sw + '"/>'
+            + '<circle class="pr-arc" cx="' + m + '" cy="' + m + '" r="' + r + '" stroke-width="' + sw + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + c.toFixed(2) + '" transform="rotate(-90 ' + m + ' ' + m + ')"/></svg>'
+            + '<span class="pr-t"><b></b><i></i></span>';
+        var arc = el.querySelector('.pr-arc'), val = el.querySelector('b'), unit = el.querySelector('i');
+        return {
+            el: el,
+            set: function (w) {
+                w = Math.max(0, +w || 0);
+                arc.style.strokeDashoffset = (c * (1 - (w > 1 ? Math.min(1, Math.sqrt(w / 2500)) : 0))).toFixed(2);
+                val.textContent = w >= 1000 ? plugNum(w / 1000, 1) : String(Math.round(w));
+                unit.textContent = w >= 1000 ? 'kW' : 'W';
+                el.classList.toggle('idle', w < 1);
+            }
+        };
+    }
+    // Refreshes the consumption of the given period every 5 s while `wrap` is on screen; a redraw of the card (same element) cancels the old timer first.
+    function plugLive(wrap, period, apply) {
+        clearInterval(wrap._plugLive);
+        wrap._plugLive = setInterval(function () {
+            if (!wrap.isConnected) { clearInterval(wrap._plugLive); return; }
+            if (document.visibilityState !== 'visible') return;
+            fetch('/api/card.php?for=plug_power&period=' + encodeURIComponent(period()), { credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (j) { if (j && j.card && wrap.isConnected) apply(j.card); })
+                .catch(function () { /* keep what is shown */ });
+        }, 5000);
+    }
+    // The ring in a card header; tapping it opens the consumption view. Nothing is added when the plugs have not reported.
+    function plugAddRing(wrap, head, card) {
+        var use = card.use && !card.use.setup && (card.use.plugs || []).length ? card.use : null;
+        if (!use) return;
+        var ring = plugRing(40, 3.5), b = wkEl('button', 'pl-live');
+        b.type = 'button';
+        b.title = daText('Drawing now – tap for consumption', 'Trækker nu – tryk for forbrug');
+        b.setAttribute('aria-label', b.title);
+        b.appendChild(ring.el);
+        ring.set(use.live_watts || 0);
+        b.addEventListener('click', function () {
+            plugProfSel.view = 'use'; plugProfSel.sel = null;
+            plugUseSt.period = 'today'; plugUseSt.data = use;
+            buildPlugProfile(wrap, card, null);
+        });
+        head.classList.add('has-ring');
+        head.appendChild(b);
+        plugLive(wrap, function () { return 'today'; }, function (d) { ring.set(d.live_watts || 0); });
+    }
+    function plugNice(mx) {
+        var steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500];
+        for (var i = 0; i < steps.length; i++) if (steps[i] >= mx) return steps[i];
+        return Math.ceil(mx / 100) * 100;
+    }
+    // Stacked bars (one slice per plug) for every hour of a day or every day of a week / month, with a hover / touch tooltip.
+    function plugUseChart(box, d) {
+        var plugs = d.plugs || [], n = plugs.length ? (plugs[0].bars || []).length : 0;
+        box.textContent = '';
+        if (!n) return;
+        var dims = chartDims(320, 150), W = dims[0], H = dims[1], padL = 30, padR = 4, padT = 8, padB = 18;
+        var iw = W - padL - padR, ih = H - padT - padB, gap = n > 12 ? 1 : 3, bw = Math.max(1, (iw - gap * (n - 1)) / n);
+        var tot = [];
+        for (var i = 0; i < n; i++) tot.push(plugs.reduce(function (s, p) { return s + ((p.bars[i] || {}).k || 0); }, 0));
+        var mx = plugNice(Math.max.apply(null, tot.concat([0.01])));
+        function Y(k) { return padT + ih - ih * k / mx; }
+        var g = '';
+        [0, mx / 2, mx].forEach(function (v) {
+            g += '<line class="pp-grid" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>'
+                + '<text class="pp-ylab" x="' + (padL - 5) + '" y="' + (Y(v) + 3).toFixed(1) + '" text-anchor="end">' + plugNum(v, mx < 1 ? 2 : (v % 1 ? 1 : 0)) + '</text>';
+        });
+        var bars = '', step = d.bucket === 'hour' ? 6 : (n <= 8 ? 1 : 5), labs = '';
+        for (var j = 0; j < n; j++) {
+            var x = padL + j * (bw + gap), acc = 0;
+            plugs.forEach(function (p) {
+                var k = (p.bars[j] || {}).k || 0;
+                if (k <= 0) return;
+                var y1 = Y(acc + k), y0 = Y(acc);
+                bars += '<rect x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, y0 - y1).toFixed(1) + '" fill="' + plugColor(d, p.plug) + '"/>';
+                acc += k;
+            });
+            if (j % step === 0) labs += '<text class="pp-xlab" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + (d.bucket === 'hour' ? ('0' + plugs[0].bars[j].l).slice(-2) : plugs[0].bars[j].l) + '</text>';
+        }
+        box.innerHTML = '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g + bars + labs
+            + '<rect class="pu-hov" x="0" y="' + padT + '" width="' + bw.toFixed(1) + '" height="' + ih + '" style="display:none"/></svg>';
+        var svg = box.querySelector('svg'), hov = svg.querySelector('.pu-hov'), tip = wkEl('div', 'pp-tip');
+        tip.style.display = 'none';
+        box.style.position = 'relative';
+        box.appendChild(tip);
+        function hide() { box._hov = false; hov.style.display = 'none'; tip.style.display = 'none'; }
+        function at(ev) {
+            var r = svg.getBoundingClientRect();
+            if (!r.width) return;
+            var i = Math.floor(((ev.clientX - r.left) / r.width * W - padL) / (bw + gap));
+            if (i < 0 || i >= n) return hide();
+            box._hov = true;
+            hov.setAttribute('x', (padL + i * (bw + gap)).toFixed(1)); hov.style.display = '';
+            tip.textContent = '';
+            tip.appendChild(wkEl('div', 'pp-tip-t', d.bucket === 'hour' ? ('0' + plugs[0].bars[i].l).slice(-2) + ':00' : plugs[0].bars[i].l));
+            tip.appendChild(wkEl('b', null, plugFmtKwh(tot[i])));
+            plugs.forEach(function (p) {
+                var k = (p.bars[i] || {}).k || 0;
+                if (k <= 0) return;
+                var row = wkEl('div', 'pp-tip-r'), dot = wkEl('i', 'pu-tdot');
+                dot.style.background = plugColor(d, p.plug);
+                row.appendChild(dot); row.appendChild(document.createTextNode(p.label)); row.appendChild(wkEl('b', null, plugFmtKwh(k)));
+                tip.appendChild(row);
+            });
+            tip.style.display = '';
+            var cx = (padL + i * (bw + gap) + bw / 2) / W * r.width, tw = tip.offsetWidth;
+            tip.style.left = Math.max(0, Math.min(r.width - tw, cx - tw / 2)) + 'px';
+        }
+        svg.addEventListener('pointermove', at);
+        svg.addEventListener('pointerdown', at);
+        svg.addEventListener('pointerleave', hide);
+        svg.style.touchAction = 'pan-y';
+    }
+    function plugStatus(p) {
+        return p.age_s > 600 ? daText('offline', 'offline') : (p.on === false ? daText('off', 'slukket') : plugFmtW(p.watts));
+    }
+    function buildPlugUse(wrap, card) {
+        wrap.innerHTML = '';
+        clearInterval(wrap._plugLive);
+        var st = plugUseSt;
+        if (!st.data) st.data = card.use;
+        var head = wkEl('div', 'plan-card-title');
+        var ttl = wkEl('span', 'plug-title');
+        var back = wkEl('button', 'plug-back', '‹');
+        back.type = 'button';
+        back.setAttribute('aria-label', daText('Back', 'Tilbage'));
+        back.addEventListener('click', function () { plugProfSel.view = undefined; buildPlugProfile(wrap, card, null); });
+        ttl.appendChild(back);
+        var t2 = wkEl('span');
+        setIconText(t2, 'plug', daText('Consumption', 'Forbrug'));
+        ttl.appendChild(t2);
+        head.appendChild(ttl);
+        var dateEl = wkEl('span', 'plug-date');
+        head.appendChild(dateEl);
+        wrap.appendChild(head);
+
+        var seg = wkEl('div', 'prog-seg plug-seg');
+        [['today', 'Today', 'I dag'], ['yesterday', 'Yesterday', 'I går'], ['week', '7 days', '7 dage'], ['month', '30 days', '30 dage']].forEach(function (m) {
+            var b = wkEl('button', 'prog-seg-btn' + (m[0] === st.period ? ' on' : ''), daText(m[1], m[2]));
+            b.type = 'button';
+            b.addEventListener('click', function () {
+                if (m[0] === st.period) return;
+                wrap.classList.add('loading');
+                fetch('/api/card.php?for=plug_power&period=' + encodeURIComponent(m[0]), { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) {
+                        wrap.classList.remove('loading');
+                        if (j && j.card) { st.period = m[0]; st.data = j.card; buildPlugUse(wrap, card); }
+                        else toast(daText('Could not load that period.', 'Kunne ikke hente den periode.'));
+                    }).catch(function () { wrap.classList.remove('loading'); toast(daText('Network error.', 'Netværksfejl.')); });
+            });
+            seg.appendChild(b);
+        });
+        wrap.appendChild(seg);
+
+        var body = wkEl('div', 'pu');
+        wrap.appendChild(body);
+        var R = null;
+        function sigOf(d) { return d.period + '|' + (d.total_cost == null ? 'n' : 'c') + '|' + (d.plugs || []).map(function (p) { return p.plug + (p.cost == null ? 'n' : 'c') + (p.bars || []).length; }).join(','); }
+        function build(d) {
+            body.textContent = '';
+            var hero = wkEl('div', 'pu-hero');
+            var ring = plugRing(76, 6);
+            ring.el.title = daText('Drawing now', 'Trækker nu');
+            hero.appendChild(ring.el);
+            var tot = wkEl('div', 'pu-tot');
+            var kwh = wkEl('b'), kr = wkEl('span');
+            tot.appendChild(kwh); tot.appendChild(kr);
+            hero.appendChild(tot);
+            body.appendChild(hero);
+            var ct = wkEl('div', 'pu-ct', d.bucket === 'hour' ? daText('Use per hour (kWh)', 'Forbrug pr. time (kWh)') : daText('Use per day (kWh)', 'Forbrug pr. dag (kWh)'));
+            body.appendChild(ct);
+            var chart = wkEl('div', 'pu-chart');
+            body.appendChild(chart);
+            var list = wkEl('ul', 'pu-list'), rows = {};
+            (d.plugs || []).forEach(function (p) {
+                var color = plugColor(d, p.plug), li = wkEl('li', 'pu-row');
+                var ic = wkEl('span', 'pu-ic');
+                ic.style.color = color; ic.style.background = 'color-mix(in srgb, ' + color + ' 15%, var(--panel-2))';
+                setIconText(ic, plugIconFor(p.label), '');
+                var mid = wkEl('div', 'pu-mid');
+                mid.appendChild(wkEl('div', 'pu-name', p.label));
+                var stt = wkEl('div', 'pu-st');
+                mid.appendChild(stt);
+                var right = wkEl('div', 'pu-right');
+                var rk = wkEl('b'), rc = wkEl('span');
+                right.appendChild(rk); right.appendChild(rc);
+                var share = wkEl('div', 'pu-share'), fill = wkEl('i');
+                fill.style.background = color;
+                share.appendChild(fill);
+                li.appendChild(ic); li.appendChild(mid); li.appendChild(right); li.appendChild(share);
+                list.appendChild(li);
+                rows[p.plug] = { li: li, st: stt, kwh: rk, kr: rc, fill: fill };
+            });
+            body.appendChild(list);
+            if (d.total_cost == null) body.appendChild(wkEl('div', 'plug-foot', daText('Cost needs the hourly electricity prices, which were not available.', 'Prisen kræver de timevise elpriser, som ikke var tilgængelige.')));
+            R = { sig: sigOf(d), ring: ring, kwh: kwh, kr: kr, chart: chart, rows: rows, bars: null };
+        }
+        function fill(d) {
+            if (d.setup) { body.textContent = ''; R = null; body.appendChild(wkEl('div', 'prog-empty', daText('No plug has reported yet. Ask me for the plug script and put it on each plug.', 'Ingen stikkontakt har meldt sig endnu. Bed mig om stikkontakt-scriptet og læg det på hver stikkontakt.'))); return; }
+            if (!R || R.sig !== sigOf(d)) build(d);
+            var df = d.from ? new Date(d.from + 'T12:00:00') : null, dt = d.to ? new Date(d.to + 'T12:00:00') : null;
+            if (df && dt && !isNaN(df.getTime()) && !isNaN(dt.getTime())) {
+                var loc = daText('en-GB', 'da-DK'), dm = { day: 'numeric', month: 'short' };
+                dateEl.textContent = d.from === d.to ? df.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }) : df.toLocaleDateString(loc, dm) + ' – ' + dt.toLocaleDateString(loc, dm);
+            }
+            R.ring.set(d.live_watts || 0);
+            R.kwh.textContent = plugFmtKwh(d.total_kwh || 0);
+            R.kr.textContent = d.total_cost != null ? plugFmtKr(d.total_cost) : '';
+            var mxk = Math.max.apply(null, (d.plugs || []).map(function (p) { return p.kwh || 0; }).concat([0.0001]));
+            (d.plugs || []).forEach(function (p) {
+                var r = R.rows[p.plug];
+                if (!r) return;
+                var stale = p.age_s > 600;
+                r.li.classList.toggle('is-stale', stale);
+                r.st.textContent = plugStatus(p);
+                r.st.classList.toggle('live', !stale && p.on !== false && (p.watts || 0) >= 1);
+                r.kwh.textContent = plugFmtKwh(p.kwh || 0);
+                r.kr.textContent = p.cost != null ? plugFmtKr(p.cost) : '';
+                r.fill.style.width = Math.max(p.kwh > 0 ? 2 : 0, Math.round(100 * (p.kwh || 0) / mxk)) + '%';
+            });
+            var bsig = JSON.stringify((d.plugs || []).map(function (p) { return (p.bars || []).map(function (b) { return Math.round(b.k * 1000); }); }));
+            if (bsig !== R.bars && !R.chart._hov) { R.bars = bsig; plugUseChart(R.chart, d); }
+        }
+        fill(st.data);
+        plugLive(wrap, function () { return st.period; }, function (d) { if (d.period === st.period) { st.data = d; fill(d); } });
+    }
+
     // The overview: which appliances, when each is cheapest to start (the answer), and the price with a colour strip per appliance.
     function buildPlugOverview(wrap, card) {
         var plugs = card.plugs || [];
         var head = wkEl('div', 'plan-card-title');
         var ttl = wkEl('span', 'plug-title');
-        setIconText(ttl, 'zap', daText('When should I run them?', 'Hvornår skal de køre?'));
+        setIconText(ttl, 'plug', daText('When should I run them?', 'Hvornår skal de køre?'));
         head.appendChild(ttl);
+        plugAddRing(wrap, head, card);
         wrap.appendChild(head);
         var chips = wkEl('div', 'pl-chips');
         plugs.forEach(function (pl) {
@@ -7862,6 +8108,10 @@ var worst = null;
     }
     function buildPlugProfile(wrap, card, selKey, progKey) {
         if (selKey === undefined) { selKey = plugProfSel.sel; progKey = plugProfSel.prog; } else { plugProfSel.sel = selKey; plugProfSel.prog = progKey; }
+        clearInterval(wrap._plugLive);
+        if (selKey) plugProfSel.view = undefined;
+        if (plugProfSel.view === 'use' && card.use && !card.use.setup) { buildPlugUse(wrap, card); return; }
+        plugProfSel.view = undefined;
         wrap.innerHTML = '';
         var plugs = card.plugs || [];
         var sel = plugs.filter(function (p) { return p.plug === selKey; })[0];
@@ -7875,10 +8125,11 @@ var worst = null;
             back.addEventListener('click', function () { buildPlugProfile(wrap, card, null); });
             ttl.appendChild(back); ttl.appendChild(document.createTextNode(sel.label));
         } else {
-            setIconText(ttl, 'zap', daText('Appliance profiles', 'Apparatprofiler'));
+            setIconText(ttl, 'plug', daText('Plugs', 'Stikkontakter'));
         }
         head.appendChild(ttl);
-        head.appendChild(wkEl('span', 'plug-date', daText('last ', 'seneste ') + (card.days || 30) + daText(' days', ' dage')));
+        if (!plugs.length) plugAddRing(wrap, head, card);
+        else head.appendChild(wkEl('span', 'plug-date', daText('last ', 'seneste ') + (card.days || 30) + daText(' days', ' dage')));
         wrap.appendChild(head);
         if (!plugs.length) {
             wrap.appendChild(wkEl('div', 'prog-empty', daText('No appliance runs yet. A run is at least 10 minutes above 15 W — run the dryer, washer or dishwasher on its plug and it shows up here.', 'Ingen kørsler endnu. En kørsel er mindst 10 minutter over 15 W — kør tørretumbleren, vaskemaskinen eller opvaskeren på dens stikkontakt, så dukker den op her.')));

@@ -4043,3 +4043,38 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pp-heatlab span { font-size: 10px; color: var(--muted); text-align: left; white-space: nowrap; overflow: visible; }
 .pp-cmp li { cursor: pointer; }
 .pp-cmp li .on { font-weight: 700; }
+
+/* Plugs card: the live ring in the corner and the consumption view it opens. Flat, square, one accent. */
+.plan-card-title.has-ring { align-items: center; }
+.pl-live { border: 0; background: transparent; padding: 0; margin: -4px 0; color: inherit; line-height: 0; cursor: pointer; flex: none; }
+.pl-live:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
+.pr { position: relative; display: inline-block; flex: none; }
+.pr svg { width: 100%; height: 100%; display: block; }
+.pr-track { fill: none; stroke: var(--line); }
+.pr-arc { fill: none; stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.pr.idle .pr-arc { opacity: 0; }
+.pr-t { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; font-variant-numeric: tabular-nums; }
+.pr-t b { font-size: 12px; font-weight: 700; color: var(--text); }
+.pr-t i { font-style: normal; font-size: 8px; color: var(--muted); margin-top: 1px; }
+.pr.big .pr-t b { font-size: 21px; letter-spacing: -.01em; }
+.pr.big .pr-t i { font-size: 11px; margin-top: 2px; }
+.pu-hero { display: flex; align-items: center; gap: 16px; margin: 2px 0 16px; }
+.pu-tot b { display: block; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pu-tot span { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pu-ct { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+.pu-chart { margin-bottom: 16px; }
+.pu-hov { fill: var(--text); opacity: .07; pointer-events: none; }
+.pu-tdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.pu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pu-row { display: grid; grid-template-columns: 34px 1fr auto; column-gap: 12px; row-gap: 9px; align-items: center; background: var(--panel-2); padding: 10px 12px; }
+.pu-row.is-stale { opacity: .65; }
+.pu-ic { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.pu-ic .ic-lead { margin: 0; width: 18px; height: 18px; }
+.pu-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pu-st { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pu-st.live { color: var(--text); }
+.pu-right { text-align: right; font-variant-numeric: tabular-nums; }
+.pu-right b { display: block; }
+.pu-right span { font-size: 12px; color: var(--muted); }
+.pu-share { grid-column: 1 / -1; height: 3px; background: var(--line); }
+.pu-share i { display: block; height: 100%; transition: width .4s ease; }
