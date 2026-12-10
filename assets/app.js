@@ -7773,50 +7773,176 @@
         wrap.appendChild(leg);
     }
     // selKey: a plug id or 'all'; progKey: a programme number or 'all' (several programmes of the selected plug overlaid).
-    var plugProfSel = { sel: undefined, prog: undefined };   // what was picked survives the live refresh that redraws the card
-    function buildPlugProfile(wrap, card, selKey, progKey) {
-        if (selKey === undefined) { selKey = plugProfSel.sel; progKey = plugProfSel.prog; } else { plugProfSel = { sel: selKey, prog: progKey }; }
-        wrap.innerHTML = '';
+    var plugProfSel = { sel: undefined, prog: undefined, off: {}, pick: {} };   // what was picked survives the live refresh that redraws the card
+    try { plugProfSel.off = JSON.parse(localStorage.getItem('kachowPlanOff') || '{}') || {}; } catch (e) { plugProfSel.off = {}; }
+    function plugColor(card, plug) {
+        var ids = (card.plugs || []).map(function (p) { return p.plug; }).sort();
+        return seriesColor(Math.max(0, ids.indexOf(plug)));
+    }
+    // The programme an appliance is planned with: the one picked in its detail view, else its biggest.
+    function plugPlanProg(pl) {
+        var pk = plugProfSel.pick[pl.plug], ps = pl.programmes || [];
+        return ps.filter(function (g) { return String(g.n) === pk; })[0] || ps.filter(function (g) { return !g.other; })[0] || ps[0];
+    }
+    function plugClock(ts) { var d = new Date(ts * 1000); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+    function plugDay(ts, nowTs) {
+        var a = new Date(ts * 1000), b = new Date(nowTs * 1000);
+        a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
+        var diff = Math.round((a - b) / 86400000);
+        if (diff <= 0) return daText('today', 'i dag');
+        if (diff === 1) return daText('tomorrow', 'i morgen');
+        return new Date(ts * 1000).toLocaleDateString(daText('en-GB', 'da-DK'), { weekday: 'long' });
+    }
+    // The overview: which appliances, when each is cheapest to start (the answer), and the price with a colour strip per appliance.
+    function buildPlugOverview(wrap, card) {
+        var plugs = card.plugs || [];
         var head = wkEl('div', 'plan-card-title');
         var ttl = wkEl('span', 'plug-title');
-        setIconText(ttl, 'zap', daText('Appliance profiles', 'Apparatprofiler'));
+        setIconText(ttl, 'zap', daText('When should I run them?', 'Hvornår skal de køre?'));
+        head.appendChild(ttl);
+        wrap.appendChild(head);
+        var chips = wkEl('div', 'pl-chips');
+        plugs.forEach(function (pl) {
+            var on = !plugProfSel.off[pl.plug];
+            var b = wkEl('button', 'pl-chip' + (on ? ' on' : ''));
+            b.type = 'button';
+            var dot = wkEl('i'); dot.style.background = plugColor(card, pl.plug);
+            b.appendChild(dot); b.appendChild(document.createTextNode(pl.label));
+            b.addEventListener('click', function () {
+                var onCount = plugs.filter(function (q) { return !plugProfSel.off[q.plug]; }).length;
+                if (on && onCount <= 1) return;
+                if (on) plugProfSel.off[pl.plug] = true; else delete plugProfSel.off[pl.plug];
+                try { localStorage.setItem('kachowPlanOff', JSON.stringify(plugProfSel.off)); } catch (e) { /* private mode */ }
+                buildPlugProfile(wrap, card);
+            });
+            chips.appendChild(b);
+        });
+        if (plugs.length > 1) wrap.appendChild(chips);
+        var items = plugs.filter(function (pl) { return !plugProfSel.off[pl.plug]; }).map(function (pl) { return { pl: pl, g: plugPlanProg(pl), color: plugColor(card, pl.plug) }; })
+            .filter(function (it) { return it.g && (it.g.cost_curve || []).length; });
+        var ph = card.price_hours || [];
+        if (!items.length || !ph.length) {
+            wrap.appendChild(wkEl('div', 'plug-foot', daText('Hourly prices were not available, so there is nothing to plan with.', 'Timepriserne var ikke tilgængelige, så der er intet at planlægge ud fra.')));
+            return;
+        }
+        var tiles = wkEl('div', 'pl-tiles');
+        items.forEach(function (it) {
+            var g = it.g, best = g.best, t = wkEl('button', 'pl-tile');
+            t.type = 'button';
+            var nm = wkEl('div', 'pl-tn');
+            var dot = wkEl('i'); dot.style.background = it.color;
+            nm.appendChild(dot); nm.appendChild(document.createTextNode(it.pl.label + (g.name ? ' · ' + g.name : '')));
+            t.appendChild(nm);
+            var isNow = best && best.ts <= card.now + 900;
+            var tm = wkEl('div', 'pl-tt', best ? (isNow ? daText('Now', 'Nu') : plugClock(best.ts)) : '–');
+            if (best && !isNow) tm.appendChild(wkEl('small', null, plugDay(best.ts, card.now)));
+            t.appendChild(tm);
+            var k = wkEl('div', 'pl-tk', best ? plugFmtKr(best.cost) : '');
+            if (best && g.now_cost != null && g.now_cost - best.cost > 0.004) k.appendChild(wkEl('span', 'pl-sv', ' −' + plugFmtKr(g.now_cost - best.cost)));
+            t.appendChild(k);
+            t.addEventListener('click', function () { buildPlugProfile(wrap, card, it.pl.plug); });
+            tiles.appendChild(t);
+        });
+        wrap.appendChild(tiles);
+        var box = wkEl('div', 'pl-chart');
+        wrap.appendChild(box);
+        plugPlanMount(box, items, ph, card.now);
+    }
+    // Price line + one colour strip per appliance (pale = cheap to start, strong = expensive), a thin line where it is cheapest; hover / touch for any start time.
+    function plugPlanMount(box, items, ph, nowTs) {
+        var dims = chartDims(320, 150), W = dims[0], padL = 6, padR = 6, iw = W - padL - padR;
+        var t0 = nowTs, t1 = ph[ph.length - 1][0] + 3600;
+        function X(t) { return padL + iw * (t - t0) / (t1 - t0); }
+        var pmin = Infinity, pmax = 0;
+        ph.forEach(function (p) { pmin = Math.min(pmin, p[1]); pmax = Math.max(pmax, p[1]); });
+        var lo = Math.max(0, pmin - (pmax - pmin) * .15), py = 16, pH = 46;
+        function Y(v) { return py + pH - pH * (v - lo) / ((pmax - lo) || 1); }
+        var rowH = 20, pitch = 42, top = py + pH + 24, H = top + items.length * pitch + 8;
+        var o = '<text class="pl-unit" x="' + padL + '" y="9">kr/kWh</text>';
+        var d = '';
+        ph.forEach(function (p, i) { var a = Math.max(t0, p[0]); d += (i ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(p[1]).toFixed(1) + 'L' + X(p[0] + 3600).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+        // grid + hour labels every 6 h
+        var g0 = new Date(t0 * 1000); g0.setMinutes(0, 0, 0);
+        var axis = '', y0 = top + items.length * pitch - 10;
+        for (var tt = g0.getTime() / 1000; tt <= t1; tt += 3600) {
+            var dd = new Date(tt * 1000), hr = dd.getHours();
+            if (hr % 6 || tt < t0) continue;
+            var x = X(tt);
+            axis += '<line class="pl-grid" x1="' + x.toFixed(1) + '" y1="' + (py + 12) + '" x2="' + x.toFixed(1) + '" y2="' + y0 + '"/>'
+                + '<text class="pp-xlab" x="' + Math.min(Math.max(x, 10), W - 10).toFixed(1) + '" y="' + (y0 + 12) + '" text-anchor="middle">' + (hr === 0 ? dd.toLocaleDateString(daText('en-GB', 'da-DK'), { weekday: 'short' }) : ('0' + hr).slice(-2)) + '</text>';
+        }
+        o += axis + '<path class="pl-parea" d="' + d + 'L' + X(t1).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>';
+        var rows = [];
+        items.forEach(function (it, i) {
+            var y = top + i * pitch, cv = it.g.cost_curve, cmin = Infinity, cmax = 0;
+            cv.forEach(function (c) { cmin = Math.min(cmin, c[1]); cmax = Math.max(cmax, c[1]); });
+            o += '<text class="pl-rn" x="' + padL + '" y="' + (y - 5) + '">' + progEsc(it.pl.label) + '</text>';
+            cv.forEach(function (c) {
+                var tt2 = (c[1] - cmin) / ((cmax - cmin) || 1);
+                o += '<rect x="' + X(c[0]).toFixed(1) + '" y="' + y + '" width="' + (X(c[0] + 900) - X(c[0]) + .7).toFixed(2) + '" height="' + rowH + '" style="fill:color-mix(in srgb, var(--accent) ' + Math.round(10 + 80 * tt2) + '%, var(--panel))"/>';
+            });
+            if (it.g.best) { var bx = X(it.g.best.ts + 450); o += '<line x1="' + bx.toFixed(1) + '" y1="' + (y - 3) + '" x2="' + bx.toFixed(1) + '" y2="' + (y + rowH + 3) + '" style="stroke:' + it.color + '" stroke-width="2.5"/>'; }
+            rows.push({ y: y, cv: cv });
+        });
+        o += '<line class="pl-hline" x1="0" y1="' + (py + 12) + '" x2="0" y2="' + y0 + '" style="display:none"/>';
+        box.innerHTML = '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + o + '</svg>';
+        var svg = box.querySelector('svg'), hl = svg.querySelector('.pl-hline');
+        box.style.position = 'relative';
+        var tip = wkEl('div', 'pp-tip'); tip.style.display = 'none'; box.appendChild(tip);
+        function hide() { hl.style.display = 'none'; tip.style.display = 'none'; }
+        function at(ev) {
+            var r = svg.getBoundingClientRect();
+            if (!r.width) return;
+            var vx = (ev.clientX - r.left) / r.width * W, vy = (ev.clientY - r.top) / r.width * W;
+            var row = null;
+            rows.forEach(function (rw) { if (vy >= rw.y - 8 && vy <= rw.y + rowH + 8) row = rw; });
+            if (!row) return hide();
+            var t = t0 + (vx - padL) / iw * (t1 - t0), best = null;
+            row.cv.forEach(function (c) { if (best === null || Math.abs(c[0] - t) < Math.abs(best[0] - t)) best = c; });
+            if (!best || Math.abs(best[0] - t) > 1800) return hide();
+            var gx = X(best[0] + 450);
+            hl.setAttribute('x1', gx.toFixed(1)); hl.setAttribute('x2', gx.toFixed(1)); hl.style.display = '';
+            tip.innerHTML = '';
+            tip.appendChild(wkEl('div', 'pp-tip-t', daText('Start ', 'Start ') + plugClock(best[0])));
+            tip.appendChild(wkEl('b', null, plugFmtKr(best[1])));
+            tip.style.display = '';
+            var gpx = gx / W * r.width, tw = tip.offsetWidth;
+            tip.style.left = Math.max(0, Math.min(r.width - tw, gpx - tw / 2)) + 'px';
+            tip.style.top = Math.max(0, (row.y - 6) / W * r.width - tip.offsetHeight) + 'px';
+        }
+        svg.addEventListener('pointermove', at);
+        svg.addEventListener('pointerdown', at);
+        svg.addEventListener('pointerleave', hide);
+        svg.style.touchAction = 'pan-y';
+    }
+    function buildPlugProfile(wrap, card, selKey, progKey) {
+        if (selKey === undefined) { selKey = plugProfSel.sel; progKey = plugProfSel.prog; } else { plugProfSel.sel = selKey; plugProfSel.prog = progKey; }
+        wrap.innerHTML = '';
+        var plugs = card.plugs || [];
+        var sel = plugs.filter(function (p) { return p.plug === selKey; })[0];
+        if (plugs.length && !sel) { buildPlugOverview(wrap, card); return; }
+        var head = wkEl('div', 'plan-card-title');
+        var ttl = wkEl('span', 'plug-title');
+        if (sel) {
+            var back = wkEl('button', 'plug-back', '‹');
+            back.type = 'button';
+            back.setAttribute('aria-label', daText('Back', 'Tilbage'));
+            back.addEventListener('click', function () { buildPlugProfile(wrap, card, null); });
+            ttl.appendChild(back); ttl.appendChild(document.createTextNode(sel.label));
+        } else {
+            setIconText(ttl, 'zap', daText('Appliance profiles', 'Apparatprofiler'));
+        }
         head.appendChild(ttl);
         head.appendChild(wkEl('span', 'plug-date', daText('last ', 'seneste ') + (card.days || 30) + daText(' days', ' dage')));
         wrap.appendChild(head);
-        var plugs = card.plugs || [];
         if (!plugs.length) {
             wrap.appendChild(wkEl('div', 'prog-empty', daText('No appliance runs yet. A run is at least 10 minutes above 15 W — run the dryer, washer or dishwasher on its plug and it shows up here.', 'Ingen kørsler endnu. En kørsel er mindst 10 minutter over 15 W — kør tørretumbleren, vaskemaskinen eller opvaskeren på dens stikkontakt, så dukker den op her.')));
-            return;
-        }
-        if (selKey === undefined && plugs.length > 1) selKey = 'all';
-        var isAll = plugs.length > 1 && selKey === 'all';
-        var sel = plugs.filter(function (p) { return p.plug === selKey; })[0] || plugs[0];
-        if (plugs.length > 1) {
-            var seg = wkEl('div', 'prog-seg plug-seg');
-            var tabs = [{ key: 'all', label: daText('All', 'Alle') }].concat(plugs.map(function (p) { return { key: p.plug, label: p.label }; }));
-            tabs.forEach(function (t) {
-                var on = t.key === 'all' ? isAll : (!isAll && t.key === sel.plug);
-                var b = wkEl('button', 'prog-seg-btn' + (on ? ' on' : ''), t.label);
-                b.type = 'button';
-                b.addEventListener('click', function () { if (!on) buildPlugProfile(wrap, card, t.key); });
-                seg.appendChild(b);
-            });
-            wrap.appendChild(seg);
-        }
-
-        if (isAll) {
-            // Every programme of every appliance on one chart; a plug's name leads when it has several.
-            var items = [];
-            plugs.forEach(function (pl) {
-                pl.programmes.forEach(function (g) { items.push({ label: pl.programmes.length > 1 ? pl.label + ' · ' + g.label : pl.label, p: g }); });
-            });
-            plugAllView(wrap, card, items);
             return;
         }
 
         var progs = sel.programmes || [];
         var many = progs.length > 1;
-        if (many && progKey === undefined) progKey = String(progs[0].n);
+        if (many && progKey === undefined) progKey = plugProfSel.pick[sel.plug] || String((plugPlanProg(sel) || progs[0]).n);
         var allProgs = many && progKey === 'all';
         if (many) {
             var pseg = wkEl('div', 'prog-seg plug-seg plug-pseg');
@@ -7824,7 +7950,7 @@
                 var on = t.key === progKey;
                 var b = wkEl('button', 'prog-seg-btn' + (on ? ' on' : ''), t.label);
                 b.type = 'button';
-                b.addEventListener('click', function () { if (!on) buildPlugProfile(wrap, card, sel.plug, t.key); });
+                b.addEventListener('click', function () { if (on) return; if (t.key !== 'all') plugProfSel.pick[sel.plug] = t.key; buildPlugProfile(wrap, card, sel.plug, t.key); });
                 pseg.appendChild(b);
             });
             wrap.appendChild(pseg);

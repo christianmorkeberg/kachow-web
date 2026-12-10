@@ -4009,3 +4009,25 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pp-dot.best { fill: var(--ok, #3a9d6b); }
 .pp-dot.plan { fill: none; stroke: var(--accent); stroke-width: 2; }
 .pp-legend { margin-top: 10px; }
+
+/* Appliance overview ("When should I run them?"): flat soft chips and tiles, a price line and one colour strip per appliance. */
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px; }
+.pl-chip { border: 0; background: var(--panel-2); color: var(--muted); font: inherit; font-size: 12.5px; padding: 5px 11px; cursor: pointer; }
+.pl-chip.on { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.pl-chip i, .pl-tn i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.pl-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 14px; }
+.pl-tile { border: 0; background: var(--panel-2); color: var(--text); font: inherit; text-align: left; padding: 10px 12px; cursor: pointer; }
+.pl-tile:hover { background: var(--accent-soft); }
+.pl-tn { font-size: 12px; color: var(--muted); }
+.pl-tt { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pl-tt small { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+.pl-tk { font-size: 12.5px; margin-top: 2px; }
+.pl-sv { color: var(--ok, #3a9d6b); font-weight: 600; }
+.pl-chart { margin: 0; }
+.pl-unit, .pl-rn { fill: var(--muted); font-size: 10px; }
+.pl-rn { fill: var(--text); font-size: 11px; }
+.pl-grid { stroke: var(--line); stroke-width: 1; }
+.pl-parea { fill: var(--accent); opacity: .1; }
+.pl-pline { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.pl-hline { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.plug-back { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 20px; line-height: 1; padding: 0 8px 0 0; cursor: pointer; }
