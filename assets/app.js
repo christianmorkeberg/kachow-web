@@ -8069,9 +8069,9 @@
         function X(t) { return padL + iw * (t - t0) / (t1 - t0); }
         var pmin = Infinity, pmax = 0;
         ph.forEach(function (p) { pmin = Math.min(pmin, p[1]); pmax = Math.max(pmax, p[1]); });
-        var lo = Math.max(0, pmin - (pmax - pmin) * .15), py = 16, pH = 46;
+        var lo = Math.max(0, pmin - (pmax - pmin) * .15), py = 18, pH = 88;   // a tall price curve and tall rows: the panel has the room, and fingers need targets
         function Y(v) { return py + pH - pH * (v - lo) / ((pmax - lo) || 1); }
-        var rowH = 20, pitch = 50, top = py + pH + 24, H = top + items.length * pitch + 8;
+        var rowH = 32, pitch = 78, top = py + pH + 30, H = top + items.length * pitch + 8;
         var o = '<text class="pl-unit" x="' + padL + '" y="9">kr/kWh</text>';
         var d = '';
         ph.forEach(function (p, i) { var a = Math.max(t0, p[0]); d += (i ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(p[1]).toFixed(1) + 'L' + X(p[0] + 3600).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
@@ -8085,7 +8085,16 @@
             axis += '<line class="pl-grid" x1="' + x.toFixed(1) + '" y1="' + (py + 12) + '" x2="' + x.toFixed(1) + '" y2="' + y0 + '"/>'
                 + '<text class="pp-xlab" x="' + Math.min(Math.max(x, 10), W - 10).toFixed(1) + '" y="' + (y0 + 12) + '" text-anchor="middle">' + (hr === 0 ? dd.toLocaleDateString(daText('en-GB', 'da-DK'), { weekday: 'short' }) : ('0' + hr).slice(-2)) + '</text>';
         }
-        o += axis + '<path class="pl-parea" d="' + d + 'L' + X(t1).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>';
+        // the cheapest and the most expensive hour on the curve, with their price and time, so the best time can be read without touching anything
+        var pLo = null, pHi = null;
+        ph.forEach(function (p) { if (p[0] + 3600 > t0) { if (!pLo || p[1] < pLo[1]) pLo = p; if (!pHi || p[1] > pHi[1]) pHi = p; } });
+        var ext = '';
+        [[pLo, 'pl-elo', Y(pLo ? pLo[1] : 0) + 14], [pHi, 'pl-ehi', Y(pHi ? pHi[1] : 0) - 5]].forEach(function (e2) {
+            if (!e2[0] || (pLo && pHi && pLo === pHi)) return;
+            var ex = X(Math.max(t0, e2[0][0]) + (e2[0][0] + 3600 - Math.max(t0, e2[0][0])) / 2);
+            ext += '<text class="pl-ext ' + e2[1] + '" x="' + Math.min(Math.max(ex, e2[1] === 'pl-ehi' ? 92 : 40), W - 40).toFixed(1) + '" y="' + e2[2].toFixed(1) + '" text-anchor="middle">' + plugClock(e2[0][0]) + ' · ' + plugNum(e2[0][1], 2) + '</text>';
+        });
+        o += axis + '<path class="pl-parea" d="' + d + 'L' + X(t1).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>' + ext;
         var rows = [];
         items.forEach(function (it, i) {
             var y = top + i * pitch, cv = it.g.cost_curve, cmin = Infinity, cmax = 0;
@@ -8098,13 +8107,13 @@
 var worst = null;
             cv.forEach(function (c) { if (worst === null || c[1] > worst[1]) worst = c; });
             var bxp = it.g.best ? X(it.g.best.ts + 450) : null, wxp = worst ? X(worst[0] + 450) : null;
-            function lab(x, txt, cls) { return '<text class="' + cls + '" x="' + Math.min(Math.max(x, 22), W - 22).toFixed(1) + '" y="' + (y + rowH + 12) + '" text-anchor="middle">' + txt + '</text>'; }
+            function lab(x, txt, cls) { var m = cls === 'pl-blab' ? 46 : 22; return '<text class="' + cls + '" x="' + Math.min(Math.max(x, m), W - m).toFixed(1) + '" y="' + (y + rowH + 15) + '" text-anchor="middle">' + txt + '</text>'; }
             if (worst && cmax > cmin) {
                 o += '<line x1="' + wxp.toFixed(1) + '" y1="' + (y - 1) + '" x2="' + wxp.toFixed(1) + '" y2="' + (y + rowH + 1) + '" class="pl-wline"/>';
                 if (bxp === null || Math.abs(bxp - wxp) > 40) o += lab(wxp, plugFmtKr(worst[1]), 'pl-wlab');
             }
             if (it.g.best) {
-                o += '<line x1="' + bxp.toFixed(1) + '" y1="' + (y - 3) + '" x2="' + bxp.toFixed(1) + '" y2="' + (y + rowH + 3) + '" style="stroke:' + it.color + '" stroke-width="2.5"/>' + lab(bxp, plugFmtKr(it.g.best.cost), 'pl-blab');
+                o += '<line x1="' + bxp.toFixed(1) + '" y1="' + (y - 3) + '" x2="' + bxp.toFixed(1) + '" y2="' + (y + rowH + 3) + '" style="stroke:' + it.color + '" stroke-width="2.5"/>' + lab(bxp, plugClock(it.g.best.ts) + ' · ' + plugFmtKr(it.g.best.cost), 'pl-blab');
             }
             rows.push({ y: y, cv: cv });
         });
