@@ -4072,3 +4072,7 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .wk-pline:hover { opacity: 1; }
 .wk-tipnote { color: var(--muted); font-size: 11px; }
 .wk-tipnote b { display: none; }
+
+/* Charts with a hover tooltip: touching must not select text or open the iOS callout */
+.pp-svg, .pp-heat, .wk-viz, .wk-prows, .cycle-trend, .pp-tip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pp-svg text, .pp-svg { -webkit-user-select: none; user-select: none; }

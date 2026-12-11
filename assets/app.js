@@ -6903,7 +6903,7 @@
                     }
                     col.addEventListener('pointerenter', at);
                     col.addEventListener('pointerdown', at);
-                    col.addEventListener('pointerleave', trendTip.hide);
+                    tipLeave(col, trendTip.hide);
                 })(col, d);
                 var dot = document.createElement('span');
                 dot.className = 'cycle-trend-mood' + (d.mood ? '' : ' empty');
@@ -7697,7 +7697,7 @@
         }
         svg.addEventListener('pointermove', at);
         svg.addEventListener('pointerdown', at);
-        svg.addEventListener('pointerleave', hide);
+        tipLeave(svg, hide);
         svg.style.touchAction = 'pan-y';
     }
     // A row of cells shaded by how many runs fall in it (hour of day, weekday), with a short label under or in each; the tooltip has the count.
@@ -7712,7 +7712,7 @@
                 function at() { heatTip.show(cell.offsetLeft + cell.offsetWidth / 2, cell.offsetTop, cell.offsetTop + cell.offsetHeight, String(tipFn(i, c)), '', []); }
                 cell.addEventListener('pointerenter', at);
                 cell.addEventListener('pointerdown', at);
-                cell.addEventListener('pointerleave', heatTip.hide);
+                tipLeave(cell, heatTip.hide);
             })(cell, i, c);
             box.appendChild(cell);
         });
@@ -7872,7 +7872,7 @@
         }
         svg.addEventListener('pointermove', at);
         svg.addEventListener('pointerdown', at);
-        svg.addEventListener('pointerleave', hide);
+        tipLeave(svg, hide);
         svg.style.touchAction = 'pan-y';
     }
     function plugStatus(p) {
@@ -8136,7 +8136,7 @@ var worst = null;
         }
         svg.addEventListener('pointermove', at);
         svg.addEventListener('pointerdown', at);
-        svg.addEventListener('pointerleave', hide);
+        tipLeave(svg, hide);
         svg.style.touchAction = 'pan-y';
     }
     function buildPlugProfile(wrap, card, selKey, progKey) {
@@ -12552,7 +12552,7 @@ var worst = null;
                 }
                 seg.addEventListener('pointerenter', at);
                 seg.addEventListener('pointerdown', at);
-                seg.addEventListener('pointerleave', tlTip.hide);
+                tipLeave(seg, tlTip.hide);
             })(seg, g);
             track.appendChild(seg);
         });
@@ -12595,6 +12595,22 @@ var worst = null;
     }
 
     // A readable name for one bar ("Tue 13 Oct", "Week of 12 Oct", "Oct 2026").
+    // Tooltips on a touch screen: a finger that lifts has not "left" — the tooltip stays until the next touch elsewhere (a mouse still hides it on leave).
+    function tipLeave(el, hide) {
+        el.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hide(); });
+    }
+    document.addEventListener('pointerdown', function (e) {
+        document.querySelectorAll('.pp-tip').forEach(function (t) {
+            if (t.style.display !== 'none' && !(t.parentNode && t.parentNode.contains(e.target))) t.style.display = 'none';
+        });
+        document.querySelectorAll('.wk-bars.is-hov').forEach(function (g) {
+            if (!g.parentNode.contains(e.target)) { g.classList.remove('is-hov'); g.querySelectorAll('.is-hv').forEach(function (c) { c.classList.remove('is-hv'); }); }
+        });
+        document.querySelectorAll('.pu-hov, .pl-hline').forEach(function (h) {
+            if (h.style.display !== 'none' && !(h.closest('div') && h.closest('div').contains(e.target))) h.style.display = 'none';
+        });
+    }, true);
+
     // The hours card's hover tooltip (same look as the plug charts' .pp-tip): a title, a bold figure, and rows of [dot colour, label, value, class].
     function wkTipFor(host) {
         host.style.position = 'relative';
@@ -12973,7 +12989,7 @@ var worst = null;
                     function off() { grid.classList.remove('is-hov'); cols.forEach(function (c) { c.classList.remove('is-hv'); }); dayTip.hide(); }
                     col.addEventListener('pointerenter', at);
                     col.addEventListener('pointerdown', at);
-                    col.addEventListener('pointerleave', off);
+                    tipLeave(col, off);
                 })(col, b);
                 cols.push(col);
                 grid.appendChild(col);
@@ -13030,7 +13046,7 @@ var worst = null;
                     }
                     el.addEventListener('pointerenter', at);
                     el.addEventListener('pointerdown', at);
-                    el.addEventListener('pointerleave', rowTip.hide);
+                    tipLeave(el, rowTip.hide);
                 }
                 var pos = 0;
                 [['worked', w, daText('Worked', 'Arbejdet'), daText('Hours worked up to now', 'Timer arbejdet indtil nu')],
@@ -13077,9 +13093,9 @@ var worst = null;
                     }
                     top.addEventListener('pointermove', at);
                     top.addEventListener('pointerdown', at);
-                    top.addEventListener('pointerleave', rowTip.hide);
+                    tipLeave(top, rowTip.hide);
                     vals.addEventListener('pointermove', at);
-                    vals.addEventListener('pointerleave', rowTip.hide);
+                    tipLeave(vals, rowTip.hide);
                 })(n, e, w, hasTarget, top);
             });
             side.appendChild(rowsBox);
