@@ -7992,6 +7992,7 @@
 
     // The overview: which appliances, when each is cheapest to start (the answer), and the price with a colour strip per appliance.
     function buildPlugOverview(wrap, card) {
+        clearTimeout(wrap._priceRetry);
         var plugs = card.plugs || [];
         var head = wkEl('div', 'plan-card-title');
         var ttl = wkEl('span', 'plug-title');
@@ -8024,6 +8025,18 @@
                 ? daText('Hourly prices were not available, so there is nothing to plan with.', 'Timepriserne var ikke tilgængelige, så der er intet at planlægge ud fra.') + (card.prices_error ? ' (' + card.prices_error + ')' : '')
                 : daText('No appliance has a typical run to plan with yet.', 'Ingen apparater har en typisk kørsel at planlægge ud fra endnu.');
             wrap.appendChild(wkEl('div', 'plug-foot', why));
+            if (!ph.length) {   // the prices are missing: ask again about every quarter of an hour while the card is open
+                var again = function () {
+                    wrap._priceRetry = setTimeout(function () {
+                        if (!wrap.isConnected) return;
+                        fetch('/api/card.php?for=plug_profile', { credentials: 'same-origin' })
+                            .then(function (r) { return r.ok ? r.json() : null; })
+                            .then(function (j) { if (j && j.card && wrap.isConnected) buildPlugProfile(wrap, j.card); else again(); })
+                            .catch(again);
+                    }, 15 * 60 * 1000);
+                };
+                again();
+            }
             return;
         }
         var tiles = wkEl('div', 'pl-tiles');
@@ -8127,6 +8140,7 @@ var worst = null;
         svg.style.touchAction = 'pan-y';
     }
     function buildPlugProfile(wrap, card, selKey, progKey) {
+        clearTimeout(wrap._priceRetry);
         if (selKey === undefined) { selKey = plugProfSel.sel; progKey = plugProfSel.prog; } else { plugProfSel.sel = selKey; plugProfSel.prog = progKey; }
         clearInterval(wrap._plugLive);
         if (selKey) plugProfSel.view = undefined;
