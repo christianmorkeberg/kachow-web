@@ -15,7 +15,6 @@ declare(strict_types=1);
 require __DIR__ . '/../bootstrap.php';
 
 use App\Auth\KioskAccess;
-use App\Energy\EnergiDataService;
 use App\Energy\PowerPrices;
 use App\Home\HomeEndpoint;
 use App\Tools\GetPowerPrices;
@@ -47,7 +46,7 @@ try {
     if (!$isPost && $part === 'power') {
         $window = max(1, min(6, (int) ($_GET['window'] ?? 3)));
         $last   = max(0, min(72, (int) ($_GET['last_hours'] ?? 0)));   // the newest N hours of data, past ones included (the kiosk shows 36)
-        $res    = (new GetPowerPrices(new PowerPrices(new EnergiDataService())))->execute(['window_hours' => $window, 'last_hours' => $last], $userId);
+        $res    = (new GetPowerPrices(PowerPrices::standard()))->execute(['window_hours' => $window, 'last_hours' => $last], $userId);
         if (isset($res['error'])) {
             out(502, ['error' => (string) $res['error']]);
         }

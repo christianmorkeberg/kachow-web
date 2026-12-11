@@ -7953,6 +7953,15 @@
                 fill.style.background = color;
                 share.appendChild(fill);
                 li.appendChild(ic); li.appendChild(mid); li.appendChild(right); li.appendChild(share);
+                li.classList.add('pu-tap');
+                li.tabIndex = 0;
+                li.setAttribute('role', 'button');
+                li.setAttribute('aria-label', p.label + ' – ' + daText('statistics', 'statistik'));
+                (function (plug) {
+                    function open() { plugProfSel.view = 'stats'; plugProfSel.statsPlug = plug; buildPlugStats(wrap, card, plug); }
+                    li.addEventListener('click', open);
+                    li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+                })(p.plug);
                 list.appendChild(li);
                 rows[p.plug] = { li: li, st: stt, kwh: rk, kr: rc, fill: fill };
             });
@@ -7988,6 +7997,122 @@
         }
         fill(st.data);
         plugLive(wrap, function () { return st.period; }, function (d) { if (d.period === st.period) { st.data = d; fill(d); } });
+    }
+
+    // ---- One plug's statistics (kind 'plug_stats'): the page behind a tap on a plug in the consumption view -------------------------------------------
+    // For appliances that have no "runs" (the coffee machine, a lamp): use per day, when it is used (hour of day, weekday), how often and what one use costs, and what it draws idle.
+    function plugStatsDayChart(box, days, color) {
+        var n = days.length;
+        box.textContent = '';
+        if (!n) return;
+        var dims = chartDims(320, 130), W = dims[0], H = dims[1], padL = 34, padR = 4, padT = 8, padB = 18;
+        var iw = W - padL - padR, ih = H - padT - padB, gap = 1, bw = Math.max(1, (iw - gap * (n - 1)) / n);
+        var mx = plugNice(Math.max.apply(null, days.map(function (d) { return d.k; }).concat([0.01])));
+        function Y(k) { return padT + ih - ih * k / mx; }
+        var g = '';
+        [0, mx / 2, mx].forEach(function (v) {
+            g += '<line class="pp-grid" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>'
+                + '<text class="pp-ylab" x="' + (padL - 5) + '" y="' + (Y(v) + 3).toFixed(1) + '" text-anchor="end">' + plugNum(v, mx < 1 ? 2 : (v % 1 ? 1 : 0)) + '</text>';
+        });
+        var bars = '', labs = '';
+        days.forEach(function (d, i) {
+            var x = padL + i * (bw + gap);
+            if (d.k > 0) bars += '<rect x="' + x.toFixed(1) + '" y="' + Y(d.k).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, Y(0) - Y(d.k)).toFixed(1) + '" fill="' + color + '"/>';
+            if ((i % 7 === 0 && n - 1 - i >= 4) || i === n - 1) labs += '<text class="pp-xlab" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + (i === n - 1 ? 'end' : 'middle') + '">' + d.l + '</text>';
+        });
+        box.innerHTML = '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + daText('Use per day (kWh), last 30 days', 'Forbrug pr. dag (kWh), seneste 30 dage') + '">' + g + bars + labs
+            + '<rect class="pu-hov" x="0" y="' + padT + '" width="' + bw.toFixed(1) + '" height="' + ih + '" style="display:none"/></svg>';
+        var svg = box.querySelector('svg'), hov = svg.querySelector('.pu-hov'), tip = wkTipFor(box);
+        function hide() { box._hov = false; hov.style.display = 'none'; tip.hide(); }
+        function at(ev) {
+            var r = svg.getBoundingClientRect();
+            if (!r.width) return;
+            var i = Math.floor(((ev.clientX - r.left) / r.width * W - padL) / (bw + gap));
+            if (i < 0 || i >= n) return hide();
+            var d = days[i], dt = new Date(d.d + 'T12:00:00');
+            box._hov = true;
+            hov.setAttribute('x', (padL + i * (bw + gap)).toFixed(1)); hov.style.display = '';
+            tip.show((padL + i * (bw + gap) + bw / 2) / W * r.width, Y(d.k) / H * r.height, Y(0) / H * r.height, dt.toLocaleDateString(daText('en-GB', 'da-DK'), { weekday: 'short', day: 'numeric', month: 'short' }), plugFmtKwh(d.k), d.c != null ? [[null, daText('Cost', 'Pris'), plugFmtKr(d.c)]] : []);
+        }
+        svg.addEventListener('pointermove', at);
+        svg.addEventListener('pointerdown', at);
+        tipLeave(svg, hide);
+        svg.style.touchAction = 'pan-y';
+    }
+    function buildPlugStats(wrap, card, plugId) {
+        wrap.innerHTML = '';
+        clearInterval(wrap._plugLive);
+        var pl = ((card.use && card.use.plugs) || []).filter(function (p) { return p.plug === plugId; })[0] || { label: plugId };
+        var color = plugColor(card, plugId);
+        var head = wkEl('div', 'plan-card-title');
+        var ttl = wkEl('span', 'plug-title');
+        var back = wkEl('button', 'plug-back', '‹');
+        back.type = 'button';
+        back.setAttribute('aria-label', daText('Back', 'Tilbage'));
+        back.addEventListener('click', function () { plugProfSel.view = 'use'; plugProfSel.statsPlug = undefined; buildPlugUse(wrap, card); });
+        ttl.appendChild(back);
+        var t2 = wkEl('span');
+        setIconText(t2, plugIconFor(pl.label), pl.label);
+        ttl.appendChild(t2);
+        head.appendChild(ttl);
+        head.appendChild(wkEl('span', 'plug-date', daText('last 30 days', 'seneste 30 dage')));
+        wrap.appendChild(head);
+        var body = wkEl('div', 'pu ps');
+        wrap.appendChild(body);
+        body.appendChild(wkEl('div', 'prog-empty', daText('Loading…', 'Henter…')));
+        fetch('/api/card.php?for=plug_stats&plug=' + encodeURIComponent(plugId), { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                if (!wrap.isConnected || plugProfSel.statsPlug !== plugId) return;
+                body.textContent = '';
+                var d = j && j.card;
+                if (!d) { body.appendChild(wkEl('div', 'prog-empty', daText('Could not load the statistics.', 'Kunne ikke hente statistikken.'))); return; }
+                if (!d.has_data) { body.appendChild(wkEl('div', 'prog-empty', daText('Not enough readings yet – this plug has to report for a little while first.', 'Ikke nok målinger endnu – stikkontakten skal først melde sig lidt længere.'))); return; }
+                function kv(k, v, sub) {
+                    var row = wkEl('div', 'ps-kv');
+                    row.appendChild(wkEl('span', 'ps-k', k));
+                    var r = wkEl('span', 'ps-v');
+                    r.appendChild(wkEl('b', null, v));
+                    if (sub) r.appendChild(wkEl('i', null, sub));
+                    row.appendChild(r);
+                    return row;
+                }
+                var hero = wkEl('div', 'pu-hero');
+                var tot = wkEl('div', 'pu-tot');
+                tot.appendChild(wkEl('b', null, plugFmtKwh(d.kwh)));
+                tot.appendChild(wkEl('span', null, d.kr != null ? plugFmtKr(d.kr) : ''));
+                hero.appendChild(tot);
+                body.appendChild(hero);
+                body.appendChild(kv(daText('Per day', 'Pr. dag'), plugFmtKwh(d.per_day_kwh), d.per_day_kr != null ? plugFmtKr(d.per_day_kr) : ''));
+                body.appendChild(kv(daText('A month at this rate', 'En måned i dette tempo'), plugFmtKwh(d.month_kwh), d.month_kr != null ? plugFmtKr(d.month_kr) : ''));
+                if (d.covered_days < 29.5) body.appendChild(wkEl('div', 'plug-foot', daText('Based on the ' + plugNum(d.covered_days, 1) + ' days this plug has reported.', 'Baseret på de ' + plugNum(d.covered_days, 1) + ' dage stikkontakten har meldt sig.')));
+
+                body.appendChild(wkEl('div', 'pu-ct ps-h', daText('Use per day (kWh), by date', 'Forbrug pr. dag (kWh), pr. dato')));
+                var chart = wkEl('div', 'pu-chart');
+                body.appendChild(chart);
+                plugStatsDayChart(chart, d.days || [], color);
+
+                body.appendChild(wkEl('div', 'pu-ct ps-h', daText('When it is used – average per day, by hour (Wh)', 'Hvornår den bruges – gennemsnit pr. dag, pr. time (Wh)')));
+                body.appendChild(plugHeat((d.hours || []).map(function (v) { return Math.max(0, v); }), function (i) { return i % 6 === 0 ? ('0' + i).slice(-2) : ''; }, true, function (i, c) { return ('0' + i).slice(-2) + ':00 – ' + ('0' + ((i + 1) % 24)).slice(-2) + ':00 · ' + plugNum(c, c < 10 ? 1 : 0) + ' Wh ' + daText('a day', 'pr. dag'); }));
+                var wd = [['Mon', 'Man'], ['Tue', 'Tir'], ['Wed', 'Ons'], ['Thu', 'Tor'], ['Fri', 'Fre'], ['Sat', 'Lør'], ['Sun', 'Søn']];
+                body.appendChild(wkEl('div', 'pu-ct ps-h', daText('Average per day, by weekday (Wh)', 'Gennemsnit pr. dag, pr. ugedag (Wh)')));
+                body.appendChild(plugHeat((d.weekdays || []).map(function (v) { return Math.max(0, v); }), function (i) { return daText(wd[i][0], wd[i][1]); }, false, function (i, c) { return daText(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i], ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'][i]) + ' · ' + plugNum(c, c < 10 ? 1 : 0) + ' Wh ' + daText('a day', 'pr. dag'); }));
+
+                var u = d.uses || {}, sb = d.standby || {};
+                body.appendChild(wkEl('div', 'pu-ct ps-h', daText('Uses', 'Brug')));
+                if (u.total > 0) {
+                    body.appendChild(kv(daText('Uses per day', 'Brug pr. dag'), plugNum(u.per_day, 1), u.total + ' ' + daText('in all', 'i alt')));
+                    body.appendChild(kv(daText('Each use', 'Hver gang'), plugFmtKwh(u.kwh_each), u.kr_each != null ? plugFmtKr(u.kr_each) : ''));
+                    body.appendChild(kv(daText('A typical use lasts', 'En typisk gang varer'), plugDur(u.minutes)));
+                } else {
+                    body.appendChild(wkEl('div', 'plug-foot', daText('No use seen: it never drew 15 W or more.', 'Ingen brug set: den trak aldrig 15 W eller mere.')));
+                }
+                body.appendChild(wkEl('div', 'pu-ct ps-h', daText('Standby (switched on, not in use)', 'Standby (tændt, ikke i brug)')));
+                body.appendChild(kv(daText('Draws', 'Trækker'), sb.watts != null ? plugNum(sb.watts, sb.watts < 10 ? 1 : 0) + ' W' : '–', sb.share_pct != null ? sb.share_pct + '% ' + daText('of its energy', 'af dens energi') : ''));
+                body.appendChild(kv(daText('A month of standby', 'En måned i standby'), plugFmtKwh(sb.month_kwh || 0), sb.month_kr != null ? plugFmtKr(sb.month_kr) : ''));
+                if (d.prices_ok === false || d.kr == null) body.appendChild(wkEl('div', 'plug-foot', daText('Cost needs the hourly electricity prices, which were not available.', 'Prisen kræver de timevise elpriser, som ikke var tilgængelige.')));
+            })
+            .catch(function () { if (wrap.isConnected) { body.textContent = ''; body.appendChild(wkEl('div', 'prog-empty', daText('Network error.', 'Netværksfejl.'))); } });
     }
 
     // The overview: which appliances, when each is cheapest to start (the answer), and the price with a colour strip per appliance.
@@ -8153,6 +8278,7 @@ var worst = null;
         if (selKey === undefined) { selKey = plugProfSel.sel; progKey = plugProfSel.prog; } else { plugProfSel.sel = selKey; plugProfSel.prog = progKey; }
         clearInterval(wrap._plugLive);
         if (selKey) plugProfSel.view = undefined;
+        if (plugProfSel.view === 'stats' && plugProfSel.statsPlug && card.use && !card.use.setup) { buildPlugStats(wrap, card, plugProfSel.statsPlug); return; }
         if (plugProfSel.view === 'use' && card.use && !card.use.setup) { buildPlugUse(wrap, card); return; }
         plugProfSel.view = undefined;
         wrap.innerHTML = '';

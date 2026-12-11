@@ -4023,6 +4023,13 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pu-row { display: grid; grid-template-columns: 34px 1fr auto; column-gap: 12px; row-gap: 9px; align-items: center; background: var(--panel-2); padding: 10px 12px; }
 .pu-row.is-stale { opacity: .65; }
+.pu-tap { cursor: pointer; }
+.pu-tap:hover, .pu-tap:focus-visible { background: color-mix(in srgb, var(--text) 6%, var(--panel-2)); outline: none; }
+.ps-h { margin-top: 16px; }
+.ps-kv { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent); font-size: 14px; }
+.ps-k { color: var(--muted); }
+.ps-v { text-align: right; font-variant-numeric: tabular-nums; }
+.ps-v i { font-style: normal; color: var(--muted); margin-left: 8px; font-size: 13px; }
 .pu-ic { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .pu-ic .ic-lead { margin: 0; width: 18px; height: 18px; }
 .pu-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

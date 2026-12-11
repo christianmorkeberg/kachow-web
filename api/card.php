@@ -7,7 +7,7 @@ declare(strict_types=1);
  * notification can open a fresh chat that already shows the relevant card. Own data
  * only. The `for` key comes from NotificationTypes::deepLink (`/?card=<key>`).
  *
- *   GET ?for=cycle | work_hours | work_week | work_log | feedback | power_prices | plug_power | plug_profile | weather | training_program  → { card }
+ *   GET ?for=cycle | work_hours | work_week | work_log | feedback | power_prices | plug_power | plug_stats | plug_profile | weather | training_program  → { card }
  */
 
 require __DIR__ . '/../bootstrap.php';
@@ -96,7 +96,7 @@ try {
             break;
         case 'power_prices':
             // The card picker's "Power prices": the next hours of the Danish spot price (the same card get_power_prices shows).
-            $res  = (new \App\Tools\GetPowerPrices(new \App\Energy\PowerPrices(new \App\Energy\EnergiDataService())))->execute([], $userId);
+            $res  = (new \App\Tools\GetPowerPrices(\App\Energy\PowerPrices::standard()))->execute([], $userId);
             $card = $res['_render'] ?? null;
             if ($card === null) {
                 out(200, ['ok' => false, 'card' => null, 'error' => (string) ($res['error'] ?? 'No prices right now.')]);
@@ -105,15 +105,26 @@ try {
         case 'plug_power':
             // The card picker's "Plug power": what the smart plugs draw and use (the same card get_plug_power shows).
             $per = in_array($_GET['period'] ?? '', ['today', 'yesterday', 'week', 'month'], true) ? (string) $_GET['period'] : 'today';
-            $res  = (new \App\Tools\GetPlugPower(new \App\Home\PlugPower(), new \App\Energy\PowerPrices(new \App\Energy\EnergiDataService())))->execute(['period' => $per], $userId);
+            $res  = (new \App\Tools\GetPlugPower(new \App\Home\PlugPower(), \App\Energy\PowerPrices::standard()))->execute(['period' => $per], $userId);
             $card = $res['_render'] ?? null;
             if ($card === null) {
                 out(200, ['ok' => false, 'card' => null, 'error' => (string) ($res['error'] ?? 'No plug data.')]);
             }
             break;
+        case 'plug_stats':
+            // A tap on a plug in the Plugs consumption view: its general statistics over the last 30 days (per day, when it is used, uses, standby).
+            $plugId = (string) ($_GET['plug'] ?? '');
+            $prices = \App\Energy\PowerPrices::standard()->forUser($userId);
+            $card = \App\Home\PlugPower::validPlug($plugId)
+                ? (new \App\Home\PlugPower())->stats($userId, $plugId, static fn (\DateTimeImmutable $f, \DateTimeImmutable $t): array => \App\Home\PlugPrices::map($prices, $f, $t))
+                : null;
+            if ($card === null) {
+                out(200, ['ok' => false, 'card' => null, 'error' => 'No such plug.']);
+            }
+            break;
         case 'plug_profile':
             // The card picker's "Appliance profiles": typical run of each white good on a smart plug, mapped onto the hourly price (the same card get_plug_profile shows).
-            $res  = (new \App\Tools\GetPlugProfile(new \App\Home\PlugPower(), new \App\Energy\PowerPrices(new \App\Energy\EnergiDataService())))->execute([], $userId);
+            $res  = (new \App\Tools\GetPlugProfile(new \App\Home\PlugPower(), \App\Energy\PowerPrices::standard()))->execute([], $userId);
             $card = $res['_render'] ?? null;
             if ($card === null) {
                 out(200, ['ok' => false, 'card' => null, 'error' => (string) ($res['error'] ?? $res['note'] ?? 'No appliance runs yet.')]);
