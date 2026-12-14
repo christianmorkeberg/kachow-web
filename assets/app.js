@@ -1605,6 +1605,12 @@
     // mode (from the server's card_mode): 'open' = show it; 'min' = the reply already answers,
     // so on a phone the card waits minimised (header summary, one tap away); undefined =
     // rail/notification opens, which keep the default behaviour below.
+    // Cards opened from the rail / cards list remember the view you left them on (Hours on Month, Books on Year, a Day/Places tab …): leaving the card keeps its
+    // last state under the key it was opened with, and opening it again brings that back (then re-reads it, so the data is current). Nothing of the assistant's own
+    // answers is kept this way, so asking for something specific never replaces what the rail button opens.
+    var leftCards = {}, panelMemKey = null, pendingMemKey = null;
+    function memorable(card) { return !!card && !card.person && ['home', 'train'].indexOf(card.kind) === -1 && canFreshen(card); }
+    function stashPanelCard() { if (panelMemKey && panelCard && memorable(panelCard)) leftCards[panelMemKey] = panelCard; }
     // One 'Plugs' card: a consumption card from the assistant (get_plug_power) opens the Plugs card on its consumption view instead of a second card of its own.
     function presentPlugsUse(card, mode) {
         fetch('/api/card.php?for=plug_profile', { credentials: 'same-origin' })
@@ -1623,6 +1629,8 @@
         if (!card || !card.kind) return;
         if (!cardPanel) { renderCard(card); return; }   // graceful fallback
         if (card.kind === 'plug_power' && !asIs && !card.setup && (card.plugs || []).length) { presentPlugsUse(card, mode); return; }
+        if (panelCard && panelCard !== card) stashPanelCard();
+        panelMemKey = pendingMemKey; pendingMemKey = null;
 
         var sameKind = (panelKind === card.kind);
         var hadCard  = !!panelCard;   // false while only the "Loading…" placeholder was up (it already sets panelKind)
@@ -2202,7 +2210,9 @@
     function openHomeCard(key, mode) {
         var c = HOME_CARDS[key];
         if (!c) return Promise.resolve();
-        return openLoadedCard(c.kind, c.load(), mode);
+        var mem = 'home:' + key; stashPanelCard(); var left = leftCards[mem];
+        if (left && left.kind === c.kind && memorable(left)) { openSeq++; pendingMemKey = mem; presentCard(left, mode); return Promise.resolve(); }
+        return openLoadedCard(c.kind, c.load(), mode, mem);
     }
     function railStaples() {
         if (!homeCards.length) return RAIL_STAPLES;
@@ -2221,6 +2231,7 @@
     function showPanelLoading(kind) {
         if (!cardPanel) return;
         var t = CARD_TITLES[kind] || [];
+        stashPanelCard(); panelMemKey = null;
         cardPanelBody.innerHTML = '';
         var box = document.createElement('div');
         box.className = 'card-loading';
@@ -2247,16 +2258,19 @@
     }
     // Fetch a card (a promise of the card), showing the loading state meanwhile.
     var openSeq = 0;
-    function openLoadedCard(kind, promise, mode) {
+    function openLoadedCard(kind, promise, mode, memKey) {
         var mine = ++openSeq;                           // opening another card meanwhile: the slower answer is dropped
         if (mode !== 'min') showPanelLoading(kind);     // a phone's start card stays minimised, nothing to show yet
         return promise.then(function (card) {
             if (mine !== openSeq) return;
+            pendingMemKey = memKey || null;
             if (card && card.kind) presentCard(card, mode); else showPanelLoadFailed();
         }).catch(function () { if (mine === openSeq) showPanelLoadFailed(); });
     }
     function openFetchedCard(kind, url) {
-        openLoadedCard(kind, fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { return j && j.card; }));
+        var key = 'fetch:' + kind; stashPanelCard(); var left = leftCards[key];
+        if (left && memorable(left)) { openSeq++; pendingMemKey = key; presentCard(left); return; }
+        openLoadedCard(kind, fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { return j && j.card; }), undefined, key);
     }
 
     function openBooksFresh() { openFetchedCard('bookkeeping', '/api/books.php?granularity=quarter&offset=0'); }
