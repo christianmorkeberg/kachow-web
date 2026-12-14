@@ -1605,9 +1605,24 @@
     // mode (from the server's card_mode): 'open' = show it; 'min' = the reply already answers,
     // so on a phone the card waits minimised (header summary, one tap away); undefined =
     // rail/notification opens, which keep the default behaviour below.
-    function presentCard(card, mode) {
+    // One 'Plugs' card: a consumption card from the assistant (get_plug_power) opens the Plugs card on its consumption view instead of a second card of its own.
+    function presentPlugsUse(card, mode) {
+        fetch('/api/card.php?for=plug_profile', { credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                if (!j || !j.card || j.card.kind !== 'plug_profile') { presentCard(card, mode, true); return; }
+                var pc = j.card;
+                pc.use = card;
+                plugProfSel.view = 'use'; plugProfSel.sel = null;
+                plugUseSt.period = card.period || 'today'; plugUseSt.data = card;
+                presentCard(pc, mode);
+            })
+            .catch(function () { presentCard(card, mode, true); });
+    }
+    function presentCard(card, mode, asIs) {
         if (!card || !card.kind) return;
         if (!cardPanel) { renderCard(card); return; }   // graceful fallback
+        if (card.kind === 'plug_power' && !asIs && !card.setup && (card.plugs || []).length) { presentPlugsUse(card, mode); return; }
 
         var sameKind = (panelKind === card.kind);
         var hadCard  = !!panelCard;   // false while only the "Loading…" placeholder was up (it already sets panelKind)
@@ -2251,7 +2266,7 @@
     function openMileageFresh() { openFetchedCard('mileage', '/api/mileage.php?offset=0'); }
 
     // The Location card flips between a Day and a Places view (kinds location_day / places): in the rail it is ONE entry.
-    function railKind(kind) { return kind === 'places' ? 'location_day' : kind; }
+    function railKind(kind) { return kind === 'places' ? 'location_day' : (kind === 'plug_power' ? 'plug_profile' : kind); }
 
     function recordRailCard(card) {
         if (!card || !card.kind) return;
