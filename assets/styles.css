@@ -3934,6 +3934,15 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pp-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .pp-area { fill: var(--accent); opacity: .16; stroke: none; }
 .pp-band { fill: var(--accent); opacity: .1; stroke: none; }
+.pp-line.dim { stroke-opacity: .45; }
+.pp-runline { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
+.pp-legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.pp-legend-row:empty { display: none; }
+.pp-sw { display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: 3px; background: var(--accent); }
+.pp-sw.run { background: var(--text); }
+.pp-run-pick { cursor: pointer; }
+.pp-run-pick:hover, .pp-runs li.sel { background: var(--accent-soft); }
+.pp-runs li.pp-run-pick { padding-left: 6px; padding-right: 6px; }
 .pp-cap { margin: -2px 0 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .pp-hline { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
 .pp-hdot { stroke: var(--bg); stroke-width: 1.5; pointer-events: none; }
@@ -3996,8 +4005,6 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pp-heatwrap .pp-heat { margin-bottom: 2px; }
 .pp-heatlab { display: grid; }
 .pp-heatlab span { font-size: 10px; color: var(--muted); text-align: left; white-space: nowrap; overflow: visible; }
-.pp-cmp li { cursor: pointer; }
-.pp-cmp li .on { font-weight: 700; }
 
 /* Plugs card: the live ring in the corner and the consumption view it opens. Flat, square, one accent. */
 .plan-card-title.has-ring { align-items: center; }

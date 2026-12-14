@@ -7650,11 +7650,12 @@
         messages.scrollTop = messages.scrollHeight;
     }
     function plugDur(min) { return min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '') : min + 'm'; }
-    function plugProfileSvg(p) {
+    function plugProfileSvg(p, run) {
         var dims = chartDims(320, 130), W = dims[0], H = dims[1], padL = 6, padR = 6, padT = 14, padB = 20;
         var cv = p.curve || [], n = cv.length;
         if (!n) return '';
-        var mx = Math.max.apply(null, cv.map(function (c) { return c.hi; }).concat([1]));
+        var rc = run && run.curve && run.curve.length ? run.curve : null;
+        var mx = Math.max.apply(null, cv.map(function (c) { return c.hi; }).concat(rc || [], [1]));
         var iw = W - padL - padR, ih = H - padT - padB;
         var span = (cv[n - 1].m + p.bucket_min) || 1;
         function X(m) { return padL + iw * m / span; }
@@ -7668,6 +7669,14 @@
         for (var i = n - 1; i >= 0; i--) {
             bot += 'L' + X(cv[i].m + p.bucket_min).toFixed(1) + ' ' + Y(cv[i].lo).toFixed(1) + 'L' + X(cv[i].m).toFixed(1) + ' ' + Y(cv[i].lo).toFixed(1);
         }
+        var rline = '';
+        if (rc) {   // the chosen run on the same buckets, cut off where the average run ends
+            rc.forEach(function (w, i) {
+                var m0 = i * p.bucket_min;
+                if (m0 >= span) return;
+                rline += (rline ? 'L' : 'M') + X(m0).toFixed(1) + ' ' + Y(w).toFixed(1) + 'L' + X(Math.min(span, m0 + p.bucket_min)).toFixed(1) + ' ' + Y(w).toFixed(1);
+            });
+        }
         var band = p.runs > 1 ? '<path class="pp-band" d="' + top + bot + 'Z"/>' : '';
         var area = line + 'L' + X(span).toFixed(1) + ' ' + Y(0).toFixed(1) + 'L' + X(0).toFixed(1) + ' ' + Y(0).toFixed(1) + 'Z';
         var ticks = '', stepMin = span > 150 ? 60 : (span > 60 ? 30 : 15);
@@ -7678,12 +7687,12 @@
             + '<line class="pp-grid" x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '"/>'
             + '<text class="pp-ylab" x="' + padL + '" y="' + (padT - 4) + '">' + plugFmtW(mx) + daText(' power', ' effekt') + '</text>'
             + '<text class="pp-ylab" x="' + (W - padR) + '" y="' + (padT - 4) + '" text-anchor="end">' + daText('minutes since start', 'minutter siden start') + '</text>'
-            + band + '<path class="pp-area" d="' + area + '"/><path class="pp-line" d="' + line + '"/>' + ticks
+            + band + '<path class="pp-area" d="' + area + '"/><path class="pp-line' + (rline ? ' dim' : '') + '" d="' + line + '"/>' + (rline ? '<path class="pp-runline" d="' + rline + '"/>' : '') + ticks
             + '<line class="pp-hline" x1="0" y1="' + padT + '" x2="0" y2="' + Y(0) + '" style="display:none"/></svg>';
     }
     // Draws the run profile and lets you hover / touch it: the minute into the run, the average power there and (with several runs) the lowest to highest.
-    function plugProfileMount(box, p) {
-        box.innerHTML = plugProfileSvg(p);
+    function plugProfileMount(box, p, run) {
+        box.innerHTML = plugProfileSvg(p, run);
         var svg = box.querySelector('svg'), cv = p.curve || [];
         if (!svg || !cv.length) return;
         box.style.position = 'relative';
@@ -7702,6 +7711,8 @@
             tip.appendChild(wkEl('div', 'pp-tip-t', plugDur(Math.round(c.m)) + (p.bucket_min > 1 ? '–' + plugDur(Math.round(c.m + p.bucket_min)) : '')));
             tip.appendChild(wkEl('b', null, plugFmtW(c.w)));
             if (p.runs > 1) tip.appendChild(wkEl('div', 'pp-tip-t', plugFmtW(c.lo) + ' – ' + plugFmtW(c.hi)));
+            var rw = run && run.curve ? run.curve[Math.round(c.m / p.bucket_min)] : null;
+            if (rw != null) tip.appendChild(wkEl('div', 'pp-tip-t pp-tip-run', daText('This run: ', 'Denne kørsel: ') + plugFmtW(rw)));
             tip.style.display = '';
             var gpx = gx / W * r.width, tw = tip.offsetWidth;
             tip.style.left = Math.max(0, Math.min(r.width - tw, gpx - tw / 2)) + 'px';
@@ -7736,7 +7747,7 @@
         out.appendChild(lab);
         return out;
     }
-    var plugProfSel = { sel: undefined, prog: undefined, off: {}, pick: {} };   // what was picked survives the live refresh that redraws the card
+    var plugProfSel = { sel: undefined, prog: undefined, off: {}, pick: {}, run: {} };   // what was picked survives the live refresh that redraws the card
     try { plugProfSel.off = JSON.parse(localStorage.getItem('kachowPlanOff') || '{}') || {}; } catch (e) { plugProfSel.off = {}; }
     function plugColor(card, plug) {
         var ids = ((card.use && card.use.plugs) || card.plugs || []).map(function (p) { return p.plug; }).sort();   // one colour per plug in every view of the card
@@ -8353,8 +8364,24 @@ var worst = null;
         }
         wrap.appendChild(wkEl('div', 'pp-sub', daText('Power during one run', 'Effekt under én kørsel')));
         var chart = wkEl('div', 'pp-chart');
-        plugProfileMount(chart, sel);
+        var runKey = sel0.plug + '|' + progKey, runAt = plugProfSel.run[runKey];
+        function pickedRun() { return (sel.recent || []).filter(function (r) { return r.at === runAt; })[0] || null; }
+        plugProfileMount(chart, sel, pickedRun());
         wrap.appendChild(chart);
+        var legend = wkEl('div', 'pp-legend-row');
+        wrap.appendChild(legend);
+        function drawLegend() {
+            legend.innerHTML = '';
+            var r = pickedRun();
+            if (!r) return;
+            [['avg', daText('Average run', 'Gennemsnitlig kørsel')], ['run', r.at]].forEach(function (x) {
+                var sp = wkEl('span', null);
+                sp.appendChild(wkEl('i', 'pp-sw ' + x[0]));
+                sp.appendChild(document.createTextNode(x[1]));
+                legend.appendChild(sp);
+            });
+        }
+        drawLegend();
         if (sel.runs < 3) wrap.appendChild(wkEl('div', 'plug-foot', daText('Based on ' + sel.runs + (sel.runs === 1 ? ' run' : ' runs') + ' so far — it gets more reliable with more.', 'Baseret på ' + sel.runs + (sel.runs === 1 ? ' kørsel' : ' kørsler') + ' indtil videre — bliver mere pålideligt med flere.')));
         else if (sel.runs > 1) wrap.appendChild(wkEl('div', 'plug-foot', daText('Line = the average run; the shaded band is the lowest to highest run.', 'Linjen er den gennemsnitlige kørsel; det skraverede felt er laveste til højeste kørsel.')));
 
@@ -8365,20 +8392,6 @@ var worst = null;
                 : daText('Nothing fits before ' + sel.plan.finish_by + '.', 'Intet passer inden ' + sel.plan.finish_by + '.')));
         }
 
-        if (many) {
-            var cmp = wkEl('ul', 'pp-runs pp-cmp');
-            progs.forEach(function (g) {
-                var li = wkEl('li');
-                li.setAttribute('role', 'button');
-                li.appendChild(wkEl('span', g.n === sel.n ? 'on' : null, g.label));
-                li.appendChild(wkEl('span', 'muted', plugDur(g.typical_min) + ' · ' + g.runs + (g.runs === 1 ? daText(' run', ' kørsel') : daText(' runs', ' kørsler'))));
-                li.appendChild(wkEl('b', null, plugNum(g.kwh, 2) + ' kWh' + (g.cost_stats ? ' · ' + plugFmtKr(g.cost_stats.median) : '')));
-                li.addEventListener('click', function () { plugProfSel.pick[sel0.plug] = String(g.n); buildPlugProfile(wrap, card, sel0.plug, String(g.n)); });
-                cmp.appendChild(li);
-            });
-            wrap.appendChild(wkEl('div', 'pp-sub', daText('Programmes', 'Programmer')));
-            wrap.appendChild(cmp);
-        }
         var hb = sel.habits;
         if (hb && sel.runs >= 3) {
             wrap.appendChild(wkEl('div', 'pp-sub', daText('When you run it', 'Hvornår du kører den')));
@@ -8396,13 +8409,28 @@ var worst = null;
         if ((sel.recent || []).length) {
             wrap.appendChild(wkEl('div', 'pp-sub', daText('Latest runs', 'Seneste kørsler')));
             var ul = wkEl('ul', 'pp-runs');
+            var lis = [];
+            function markRuns() { lis.forEach(function (x) { x.li.classList.toggle('sel', x.r.at === runAt); x.li.setAttribute('aria-pressed', x.r.at === runAt ? 'true' : 'false'); }); }
             sel.recent.forEach(function (r) {
-                var li = wkEl('li');
+                var li = wkEl('li', r.curve ? 'pp-run-pick' : null);
+                if (r.curve) {   // tap a run to see it over the average; tap it again to clear
+                    li.setAttribute('role', 'button'); li.tabIndex = 0;
+                    var pick = function () {
+                        runAt = runAt === r.at ? undefined : r.at;
+                        if (runAt) plugProfSel.run[runKey] = runAt; else delete plugProfSel.run[runKey];
+                        plugProfileMount(chart, sel, pickedRun());
+                        drawLegend(); markRuns();
+                    };
+                    li.addEventListener('click', pick);
+                    li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+                }
+                lis.push({ li: li, r: r });
                 li.appendChild(wkEl('span', null, r.at));
                 li.appendChild(wkEl('span', 'muted', plugDur(r.minutes) + ' · ' + plugFmtW(r.peak_w)));
                 li.appendChild(wkEl('b', null, plugNum(r.kwh, 2) + ' kWh' + (r.cost != null ? ' · ' + plugFmtKr(r.cost) : '')));
                 ul.appendChild(li);
             });
+            markRuns();
             wrap.appendChild(ul);
         }
     }
