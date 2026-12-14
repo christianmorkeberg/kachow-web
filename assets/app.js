@@ -728,19 +728,30 @@
     }, true);
     function initPagingSlide() {
         if (!cardPanelBody || !window.MutationObserver) return;
+        function slide(p) {
+            var root = cardPanelBody.firstElementChild;
+            if (!root) return;
+            Array.prototype.forEach.call(root.children, function (k) {
+                if (k.matches('.prog-controls, .cm-views, .set-tabs, .wk-monthnav, .plan-card-title, .prog-seg')) return;
+                k.animate([{ opacity: 0, transform: 'translateX(' + (p.dir * 26) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 270, easing: EASE });
+            });
+        }
         new MutationObserver(function () {
             if (!pendingSlide) return;
             clearTimeout(slideTimer);
-            slideTimer = setTimeout(function () {
-                var p = pendingSlide;
+            var p = pendingSlide;
+            // A switch that redraws on the spot (the programme buttons of the Plugs card) is slid in right away, before the browser paints the new content once: waiting 50 ms
+            // showed it, then jumped it out and in again. A switch that waits for the network keeps the short wait, so the slide lands on what finally arrived.
+            if (Date.now() - p.at < 40) {
                 pendingSlide = null;
-                if (!p || Date.now() - p.at > 2500) return;
-                var root = cardPanelBody.firstElementChild;
-                if (!root) return;
-                Array.prototype.forEach.call(root.children, function (k) {
-                    if (k.matches('.prog-controls, .cm-views, .set-tabs, .wk-monthnav, .plan-card-title, .prog-seg')) return;
-                    k.animate([{ opacity: 0, transform: 'translateX(' + (p.dir * 26) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 270, easing: EASE });
-                });
+                slide(p);
+                return;
+            }
+            slideTimer = setTimeout(function () {
+                var q = pendingSlide;
+                pendingSlide = null;
+                if (!q || Date.now() - q.at > 2500) return;
+                slide(q);
             }, 50);
         }).observe(cardPanelBody, { childList: true, subtree: true });
     }
