@@ -13885,7 +13885,9 @@ var worst = null;
             busy = false;
             sendController = null;
             setSendStopMode(false);
-            input.focus();
+            // Back into the composer for the next message — but not on a touch screen: if the keyboard was closed meanwhile this reopened it the moment the reply landed
+            // (the chat jumped up and down). A keyboard that is still open keeps its focus on its own.
+            if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) input.focus();
             document.dispatchEvent(new Event('kachow-reply'));   // cards that show something the reply may have changed (the Home card's radiator status) look again
         }
     }
