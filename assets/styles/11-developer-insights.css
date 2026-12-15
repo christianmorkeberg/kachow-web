@@ -188,9 +188,11 @@ body:not(.devmode) #insightsBtn { display: none; }
 .insights-head {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     padding: 12px 16px; border-bottom: 1px solid var(--line);
-    position: sticky; top: 0; background: var(--panel); border-radius: 0;
+    position: sticky; top: -24px; z-index: 2; background: var(--panel); border-radius: 0;
 }
 .insights-title { font-weight: 700; color: var(--text-strong); margin-right: auto; }
+.insights-filters { display: flex; align-items: center; gap: 10px; }
+.insights-actions { display: flex; gap: 6px; }
 .insights-ranges { display: flex; gap: 4px; }
 .ins-range {
     background: transparent; border: 1px solid var(--border); color: var(--muted);
@@ -201,8 +203,10 @@ body:not(.devmode) #insightsBtn { display: none; }
 .insights-live { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .insights-refresh, .insights-close {
     background: transparent; border: 1px solid var(--border); color: var(--text);
-    border-radius: 0; width: 30px; height: 28px; cursor: pointer; font-size: 14px;
+    border-radius: 0; width: 30px; height: 28px; cursor: pointer; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
 }
+.insights-refresh .ic, .insights-close .ic { width: 16px; height: 16px; vertical-align: 0; }
 .insights-refresh:hover, .insights-close:hover { border-color: var(--accent); color: var(--accent); }
 .insights-body { padding: 14px 16px 20px; }
 .insights-loading, .insights-error { color: var(--muted); padding: 24px 4px; text-align: center; }
@@ -231,12 +235,22 @@ body:not(.devmode) #insightsBtn { display: none; }
 .ins-fill-r { background: var(--ok); } .ins-fill-c { background: var(--warn); }
 .ins-bar-val { flex: 0 0 auto; color: var(--text); font-variant-numeric: tabular-nums; }
 
-.ins-spark { display: flex; align-items: flex-end; gap: 3px; height: 90px; padding-top: 4px; }
-.ins-spark.small { height: 54px; }
-.ins-spark-col { flex: 1; min-width: 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-.ins-spark-bar { width: 70%; min-height: 3px; background: var(--accent); border-radius: 0; }
+.ins-h-note { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ins-chart { display: flex; gap: 6px; }
+.ins-chart-y { display: flex; flex-direction: column; justify-content: space-between; height: 90px; font-size: 10px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.ins-chart-plot { flex: 1; min-width: 0; }
+.ins-spark { display: flex; align-items: flex-end; height: 90px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.ins-chart.small .ins-spark, .ins-chart.small .ins-chart-y { height: 54px; }
+.ins-spark-col { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; align-items: flex-end; height: 100%; }
+.ins-spark-bar { width: 70%; max-width: 18px; background: var(--accent); border-radius: 0; }
 .ins-spark-bar.has-err { background: var(--error); }
-.ins-spark-x { font-size: 9px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+.ins-spark-xs { position: relative; height: 15px; }
+.ins-spark-x { position: absolute; top: 3px; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ins-spark-x.first { transform: none; left: 0 !important; }
+.ins-spark-x.last { transform: none; left: auto !important; right: 0; }
+.ins-chart-axes, .ins-spark-title { font-size: 10px; color: var(--muted); }
+.ins-chart-axes { margin-top: 2px; }
+.ins-spark-title { margin-bottom: 4px; }
 
 .ins-tools { display: flex; flex-direction: column; gap: 2px; }
 .ins-tool { border: 1px solid transparent; border-radius: 0; }
@@ -256,6 +270,7 @@ body:not(.devmode) #insightsBtn { display: none; }
 @media (max-width: 640px) {
     .ins-two { grid-template-columns: 1fr; gap: 12px; }
     .ins-bar-label { flex-basis: 72px; }
+    .insights-filters { order: 2; flex-basis: 100%; justify-content: space-between; }
 }
 
 /* multi-series chart legend swatch (work stacks + generic chart card) */

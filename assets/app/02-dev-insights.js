@@ -36,11 +36,12 @@
             '<div class="insights-box" role="dialog" aria-label="Usage insights">' +
             '  <div class="insights-head">' +
             '    <div class="insights-title">' + icon('chart-column', 'ic-lead') + 'Insights</div>' +
-            '    <div class="insights-ranges" id="insRanges"></div>' +
-            '    <label class="insights-live"><input type="checkbox" id="insLive"> live</label>' +
+            '    <div class="insights-filters"><div class="insights-ranges" id="insRanges"></div>' +
+            '    <label class="insights-live"><input type="checkbox" id="insLive"> live</label></div>' +
+            '    <div class="insights-actions">' +
             '    <button type="button" class="insights-refresh" id="insExport" title="Export (Markdown)" aria-label="Export">' + icon('download') + '</button>' +
             '    <button type="button" class="insights-refresh" id="insRefresh" title="Refresh" aria-label="Refresh">' + icon('refresh-cw') + '</button>' +
-            '    <button type="button" class="insights-close" id="insClose" aria-label="Close">' + icon('x') + '</button>' +
+            '    <button type="button" class="insights-close" id="insClose" aria-label="Close">' + icon('x') + '</button></div>' +
             '  </div>' +
             '  <div class="insights-body" id="insBody"><div class="insights-loading">Loading…</div></div>' +
             '</div>';
@@ -272,17 +273,13 @@
 
         // Daily trend (turns as column height; title carries detail)
         if ((s.daily || []).length) {
-            var dMaxTurns = Math.max.apply(null, s.daily.map(function (d) { return d.turns; }).concat([1]));
-            html += '<div class="ins-section"><h4>Daily</h4><div class="ins-spark">';
-            s.daily.forEach(function (d) {
-                var h = Math.max(4, Math.round(100 * d.turns / dMaxTurns));
-                var t = d.date + ': ' + d.turns + ' turns, total p50 ' + d.total_p50 + 'ms, gemini p50 ' +
-                    d.gemini_p50 + 'ms, ' + d.errors + ' err';
-                html += '<span class="ins-spark-col" title="' + progEsc(t) + '">' +
-                    '<span class="ins-spark-bar' + (d.errors ? ' has-err' : '') + '" style="height:' + h + '%"></span>' +
-                    '<span class="ins-spark-x">' + progEsc(d.date.slice(5)) + '</span></span>';
-            });
-            html += '</div></div>';
+            var anyErr = s.daily.some(function (d) { return d.errors; });
+            html += '<div class="ins-section"><h4>Turns per day' + (anyErr ? ' <span class="ins-h-note">· red = day with errors</span>' : '') + '</h4>' +
+                insSpark(s.daily.map(function (d) {
+                    return { date: d.date, v: d.turns, err: d.errors > 0,
+                        tip: d.date + ': ' + d.turns + ' turns, total p50 ' + d.total_p50 + 'ms, gemini p50 ' +
+                            d.gemini_p50 + 'ms, ' + d.errors + ' err' };
+                }), 'turns') + '</div>';
         }
 
         // Routing + chaining side by side
@@ -346,18 +343,36 @@
             '</span><span class="ins-card-l">' + progEsc(label) + '</span></div>';
     }
 
+    // Column chart that always fits its box: y axis shows peak and 0 (with unit), x axis at most
+    // five date labels (first and last pinned to the edges); each column's title has the detail.
+    function insSpark(points, unit, small) {
+        var mx = Math.max.apply(null, points.map(function (p) { return p.v; }).concat([1]));
+        var n = points.length, step = Math.max(1, Math.ceil((n - 1) / 4));
+        var cols = '', xs = '';
+        points.forEach(function (p, i) {
+            cols += '<span class="ins-spark-col" title="' + progEsc(p.tip) + '">' +
+                '<span class="ins-spark-bar' + (p.err ? ' has-err' : '') + '" style="height:' +
+                (p.v ? Math.max(3, Math.round(100 * p.v / mx)) : 0) + '%"></span></span>';
+            if (i === 0 || i === n - 1 || (i % step === 0 && n - 1 - i >= step * 0.75)) {
+                var pos = n > 1 ? (100 * (i + 0.5) / n) : 50;
+                var cls = i === 0 && n > 1 ? ' first' : (i === n - 1 && n > 1 ? ' last' : '');
+                xs += '<span class="ins-spark-x' + cls + '" style="left:' + pos.toFixed(2) + '%">' + progEsc(p.date.slice(5)) + '</span>';
+            }
+        });
+        return '<div class="ins-chart' + (small ? ' small' : '') + '">' +
+            '<div class="ins-chart-y"><span>' + mx + '</span><span>0</span></div>' +
+            '<div class="ins-chart-plot"><div class="ins-spark">' + cols + '</div>' +
+            '<div class="ins-spark-xs">' + xs + '</div></div></div>' +
+            '<div class="ins-chart-axes">y: ' + progEsc(unit) + ' · x: date (MM-DD)</div>';
+    }
+
     function insToolDetail(t) {
         var html = '<div class="ins-tool-detail">';
         var days = Object.keys(t.daily || {}).sort();
         if (days.length) {
-            var mx = Math.max.apply(null, days.map(function (d) { return t.daily[d]; }).concat([1]));
-            html += '<div class="ins-spark small">';
-            days.forEach(function (d) {
-                html += '<span class="ins-spark-col" title="' + progEsc(d + ': ' + t.daily[d]) + '">' +
-                    '<span class="ins-spark-bar" style="height:' + Math.max(6, Math.round(100 * t.daily[d] / mx)) + '%"></span>' +
-                    '<span class="ins-spark-x">' + progEsc(d.slice(5)) + '</span></span>';
-            });
-            html += '</div>';
+            html += '<div class="ins-spark-title">Calls per day</div>' + insSpark(days.map(function (d) {
+                return { date: d, v: t.daily[d], tip: d + ': ' + t.daily[d] + ' calls' };
+            }), 'calls', true);
         }
         if ((t.errors || []).length) {
             html += '<ul class="ins-errs">';
