@@ -31,6 +31,7 @@
             a.onfinish = fin; a.oncancel = function () { d.__anim = null; inner.style.overflow = ''; };
             return true;
         }
+        if (!opening) fxMenuOut(d);   // a popup menu inside it folds into its corner (38-motion.js)
         var startH = d.getBoundingClientRect().height, endH;
         if (opening) { d.open = true; endH = d.getBoundingClientRect().height; }
         else { d.open = false; endH = d.getBoundingClientRect().height; d.open = true; d.classList.add('is-closing'); }
@@ -79,8 +80,9 @@
             if (!root) return;
             Array.prototype.forEach.call(root.children, function (k) {
                 if (k.matches('.prog-controls, .cm-views, .set-tabs, .wk-monthnav, .plan-card-title, .prog-seg')) return;
-                k.animate([{ opacity: 0, transform: 'translateX(' + (p.dir * 26) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 270, easing: EASE });
+                k.animate([{ opacity: 0, transform: 'translateX(' + (p.dir * 34) + 'px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE });
             });
+            fxEnter(cardPanelBody);   // the new period's bars grow and its totals count up
         }
         new MutationObserver(function () {
             if (!pendingSlide) return;

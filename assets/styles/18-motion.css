@@ -1,0 +1,84 @@
+/* ---- Motion, second layer (driven by assets/app/38-motion.js) -----------------------------------------------
+   Everything that moves is inside the no-preference query, so "reduce motion" gets a still app. */
+
+/* A ghost is a frozen copy of something leaving: its own entrance must not replay. */
+.fx-ghost, .fx-ghost * { animation: none !important; transition: none !important; }
+
+/* Segmented controls: the highlight slides from the old choice to the new one. */
+.fx-seg-rel { position: relative; }
+.fx-seg-host > :not(.fx-seg-pill) { position: relative; z-index: 1; }
+.fx-seg-pill { position: absolute; z-index: 0; pointer-events: none; box-sizing: border-box; margin: 0; }
+.fx-seg-target { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+
+/* The theme change spreads as a circle from the tap (view transition); no cross-fade underneath. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes fx-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+    @keyframes fx-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+    @keyframes fx-zoom { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+    @keyframes fx-menu { from { opacity: 0; transform: scale(.9) translateY(-6px); } to { opacity: 1; transform: none; } }
+    @keyframes fx-menu-up { from { opacity: 0; transform: scale(.9) translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes fx-rise { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+
+    /* Bars grow when a card opens or a period changes (.fx-enter is set for a moment). */
+    .fx-enter :is(.wk-bar, .cycle-trend-bar, .plug-bar, .ins-spark-bar) {
+        transform-origin: 50% 100%;
+        animation: fx-grow-y .62s cubic-bezier(.2,.8,.2,1) both;
+        animation-delay: calc(var(--fx-i, 0) * 18ms);
+    }
+    .fx-enter :is(.wch-bar, .chart-bar) {
+        transform-box: fill-box; transform-origin: 50% 100%;
+        animation: fx-grow-y .62s cubic-bezier(.2,.8,.2,1) both;
+        animation-delay: calc(var(--fx-i, 0) * 18ms);
+    }
+    .fx-enter :is(.ins-bar-fill, .tr-bar i, .mileage-mini-bar > *) {
+        transform-origin: 0 50%;
+        animation: fx-grow-x .7s cubic-bezier(.2,.8,.2,1) both;
+        animation-delay: calc(var(--fx-i, 0) * 30ms);
+    }
+
+    /* Menus open out of their corner. */
+    .topbar-menu[open] > .topbar-menu-pop { transform-origin: top right; animation: fx-menu .22s cubic-bezier(.2,.8,.2,1); }
+    .composer-menu[open] > .composer-menu-pop { transform-origin: bottom left; animation: fx-menu-up .22s cubic-bezier(.2,.8,.2,1); }
+
+    /* The cards sheet rises; its tiles follow one by one. */
+    .card-sheet:not([hidden]) { animation: fx-rise .3s cubic-bezier(.2,.8,.2,1); }
+    .card-sheet:not([hidden]) .cs-tile { animation: fx-zoom .34s cubic-bezier(.34,1.4,.5,1) both; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(2) { animation-delay: 20ms; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(3) { animation-delay: 40ms; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(4) { animation-delay: 60ms; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(5) { animation-delay: 80ms; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(6) { animation-delay: 100ms; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(7) { animation-delay: 120ms; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(8) { animation-delay: 140ms; }
+    .card-sheet:not([hidden]) .cs-tile:nth-child(n+9) { animation-delay: 160ms; }
+
+    /* Insights opens like the modals. */
+    .insights-overlay { animation: fx-fade .2s ease-out; }
+    .insights-overlay .insights-box { animation: fx-pop .3s cubic-bezier(.2,.8,.2,1); }
+
+    /* The start screen's tiles pop in one after another. */
+    .start-tile { animation: fx-zoom .36s cubic-bezier(.34,1.4,.5,1) both; }
+    .start-tile:nth-child(2) { animation-delay: 35ms; }
+    .start-tile:nth-child(3) { animation-delay: 70ms; }
+    .start-tile:nth-child(4) { animation-delay: 105ms; }
+    .start-tile:nth-child(5) { animation-delay: 140ms; }
+    .start-tile:nth-child(6) { animation-delay: 175ms; }
+    .start-tile:nth-child(n+7) { animation-delay: 210ms; }
+
+    /* Press feedback: buttons give under the finger and spring back. */
+    :is(.chip, .start-tile, .cs-tile, .prog-seg-btn, .sr-seg-b, .ins-range, .cm-view, .wt-tab, .wt-segb, .lp-tab, .loc-tab, .set-tab,
+        .cycle-me-opt, .ask-btn, .rail-btn, .iconbtn, .cp-btn, .badge, .modal-close, .insights-close, #send, .tm-item, .composer-menu-item) {
+        transition: scale .32s cubic-bezier(.34,1.6,.5,1), border-color .15s ease, color .15s ease;
+    }
+    :is(.chip, .start-tile, .cs-tile, .prog-seg-btn, .sr-seg-b, .ins-range, .cm-view, .wt-tab, .wt-segb, .lp-tab, .loc-tab, .set-tab,
+        .cycle-me-opt, .ask-btn, .rail-btn, .iconbtn, .cp-btn, .badge, .modal-close, .insights-close, #send, .tm-item, .composer-menu-item):active {
+        scale: .95; transition-duration: .06s;
+    }
+
+    /* Close crosses turn a quarter on hover; the fold button flips with a spring. */
+    :is(.modal-close, .insights-close, .cp-close) svg { transition: rotate .3s cubic-bezier(.34,1.5,.5,1); }
+    @media (hover: hover) { :is(.modal-close, .insights-close, .cp-close):hover svg { rotate: 90deg; } }
+    .card-panel .cp-min { transition: transform .45s cubic-bezier(.34,1.5,.5,1), scale .32s cubic-bezier(.34,1.6,.5,1); }
+}

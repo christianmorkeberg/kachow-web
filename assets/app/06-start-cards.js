@@ -151,6 +151,7 @@
         if (!cardPanel) return;
         var t = CARD_TITLES[kind] || [];
         stashPanelCard(); panelMemKey = null;
+        fxCardLoading(kind, panelKind);   // the old card slides out (38-motion.js)
         cardPanelBody.innerHTML = '';
         var box = document.createElement('div');
         box.className = 'card-loading';
@@ -241,6 +242,7 @@
                 }));
             });
         }
+        fxRailActive();
     }
 
     renderRail();   // seed the rail with staples on load

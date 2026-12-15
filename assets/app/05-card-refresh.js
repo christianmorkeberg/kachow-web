@@ -48,6 +48,7 @@
         panelCard = card;
         cardPanelSub.textContent = cardSubFor(card);
         cardPanelBody.scrollTop = scroll;
+        fxCarry();   // an entrance still running carries on on the redrawn card (38-motion.js)
         // Keep the rail's stored copy current too, so switching back never shows old data.
         railRecents.forEach(function (r) { if (r.kind === card.kind) r.card = card; });
     }
@@ -112,6 +113,7 @@
             var a = cardSig(newCard);
             if (a !== null && a === cardSig(panelCard)) return;
         }
+        else if (fxSwapRunning() && cardSig(newCard) !== null && cardSig(newCard) === cardSig(panelCard)) return;   // the card just opened and nothing changed: let its entrance finish
         refreshPanelCard(newCard);
     }
 
@@ -281,12 +283,12 @@
         // chat rail) for large widgets, and back. The class does nothing on mobile.
         function toggleExpand(e) {
             if (e) e.stopPropagation();
-            if (!isDesktopLayout()) {                 // phone: the card covers the whole screen
-                setPanelFull(cardPanel.getAttribute('data-full') !== '1');
+            if (!isDesktopLayout()) {                 // phone: the card covers the whole screen (it grows from where it was)
+                fxFlipBox(cardPanel, function () { setPanelFull(cardPanel.getAttribute('data-full') !== '1'); });
                 return;
             }
             if (!workspace) return;
-            setExpandIcon(workspace.classList.toggle('ws-focus-card'));
+            fxFlipBox(cardPanel, function () { setExpandIcon(workspace.classList.toggle('ws-focus-card')); });
         }
         document.addEventListener('keydown', function (e) {   // Esc leaves full screen
             if (e.key === 'Escape' && cardPanel.getAttribute('data-full') === '1') setPanelFull(false);

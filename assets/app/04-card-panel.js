@@ -142,7 +142,9 @@
         var auto = choice === 'auto';
         var pair = themePair();
         var t = themeById(auto ? (systemDark() ? pair.dark : pair.light) : choice) || THEMES[0];
-        document.documentElement.setAttribute('data-theme', t.id);
+        var set = function () { document.documentElement.setAttribute('data-theme', t.id); };
+        if (save && document.documentElement.getAttribute('data-theme') !== t.id) fxThemeChange(set);   // chosen by the user: it spreads from the tap
+        else set();
         lsSet(THEME_KEY, auto ? 'auto' : t.id);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', t.bg);
@@ -284,7 +286,10 @@
     function setExpandIcon(full) {
         var b = document.getElementById('cardPanelExpand');
         if (!b) return;
+        var was = b.getAttribute('data-full');
         b.innerHTML = icon(full ? 'minimize-2' : 'maximize-2');
+        if (was !== null && was !== String(!!full)) fxSpinIn(b.querySelector('svg'), full ? 90 : -90);
+        b.setAttribute('data-full', String(!!full));
         b.setAttribute('aria-label', full ? daText('Back to the chat', 'Tilbage til chatten') : daText('Full screen', 'Fuld skærm'));
         b.title = b.getAttribute('aria-label');
     }
@@ -374,6 +379,7 @@
         var sameKind = (panelKind === card.kind);
         var hadCard  = !!panelCard;   // false while only the "Loading…" placeholder was up (it already sets panelKind)
         var wasMin   = cardPanel.getAttribute('data-state') === 'min';
+        var swap     = fxCardSwapStart(card.kind, panelKind, sameKind && hadCard);   // the old card slides away (38-motion.js)
 
         cardPanelBody.innerHTML = '';
         cardPanel.hidden = false;   // visible before drawing, so charts can measure the panel
@@ -392,6 +398,7 @@
         setIconText(cardPanelTitle, cardIconFor(card), cardTitleFor(card));
         cardPanelSub.textContent   = cardSubFor(card);
         cardPanel.hidden = false;
+        fxCardSwapEnd(swap);
         // Desktop keeps the card column open. On a phone: an explicit 'open' wins; 'min'
         // prepares it minimised; otherwise respect a deliberate minimise only when the SAME
         // card refreshes — a new kind (or a reopened panel) pops open so you see what changed.
