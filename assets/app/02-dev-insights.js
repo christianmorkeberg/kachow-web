@@ -174,7 +174,7 @@
         }
         var h = '<h4>Tool targeting (shadow)</h4>' +
             '<div class="ins-meta">' + j.turns + ' turns measured (' + j.turns_with_tools + ' used tools) · the full list today is ' + insTok(j.full_chars_avg) + ' chars per call. ' +
-            'Nothing is switched: this is what a targeted list WOULD have done.</div>';
+            'Per top-N size: what a targeted list would have missed and how big it would have been.</div>';
         if (!j.turns) { box.innerHTML = h + '<div class="insights-loading">No turns measured yet.</div>'; return; }
         h += '<table class="ins-table"><thead><tr><th>top N</th><th>would miss</th><th>miss rate</th><th>list size</th><th>saving</th></tr></thead><tbody>';
         (j.sizes || []).forEach(function (x) {
@@ -187,7 +187,51 @@
             if (!names.length) return;
             h += '<div class="ins-sub">Would have been missing at top ' + x.n + ': ' + names.map(function (t) { return progEsc(t) + ' ×' + x.missed_tools[t]; }).join(', ') + '</div>';
         });
+        h += insPartsHtml(j.parts);
         box.innerHTML = h;
+    }
+
+    // What fills the targeted list (top 30): each tool counted once, in the first part it belongs to. Logged from 2026-12-15 (needs the parts migration).
+    var INS_PARTS = [['core', 'core'], ['matched', 'areas'], ['new', 'new tools'], ['top', 'top 30 (rest)']];
+    function insPartsHtml(p) {
+        if (!p || !p.turns) return '';
+        var a = p.avg || {}, mx = Math.max(1, a.total || 0);
+        var h = '<div class="ins-section ins-parts"><h4>What fills the targeted list <span class="ins-h-note">· average chars per turn, ' + p.turns + ' turns</span></h4>';
+        INS_PARTS.forEach(function (x) { h += insBar(x[1], a[x[0]] || 0, mx, '', 'ins-fill-t', insTok(a[x[0]] || 0)); });
+        h += insBar('total', a.total || 0, mx, '', '', insTok(a.total || 0));
+        if ((p.groups || []).length) {
+            h += '<table class="ins-table"><thead><tr><th>area</th><th>matched in</th><th>its tools</th></tr></thead><tbody>';
+            p.groups.slice(0, 12).forEach(function (g) {
+                h += '<tr><td>' + progEsc(g.group) + '</td><td>' + (g.share * 100).toFixed(0) + '% of turns</td><td>' + insTok(g.chars) + ' chars</td></tr>';
+            });
+            h += '</tbody></table>';
+        }
+        return h + '</div>';
+    }
+
+    // The routing log names each targeted / learned turn with its list size ("TARGETED (86 tools)"): one row per kind, with the sizes, instead of one per size.
+    function insRoutes(routing) {
+        var by = {}, order = [];
+        (routing || []).forEach(function (r) {
+            var m = /^(TARGETED|LEARNED) \((\d+) tools?\)$/.exec(r.group || '');
+            var key = m ? m[1] : r.group;
+            if (!by[key]) { by[key] = { group: key, count: 0, sizes: [] }; order.push(key); }
+            by[key].count += r.count;
+            if (m) for (var i = 0; i < r.count; i++) by[key].sizes.push(+m[2]);
+        });
+        return order.map(function (k) {
+            var x = by[k];
+            if (x.sizes.length) {
+                x.sizes.sort(function (p, q) { return p - q; });
+                var avg = Math.round(x.sizes.reduce(function (t, v) { return t + v; }, 0) / x.sizes.length);
+                var lo = x.sizes[0], hi = x.sizes[x.sizes.length - 1];
+                x.note  = avg + ' tools avg' + (lo !== hi ? ' (' + lo + '–' + hi + ')' : '');
+                x.label = x.group + ' · ' + x.note;
+            } else {
+                x.label = x.group;
+            }
+            return x;
+        }).sort(function (p, q) { return q.count - p.count; });
     }
 
     function scheduleInsights() {
@@ -221,11 +265,11 @@
             });
     }
 
-    function insBar(label, value, max, unit, cls) {
+    function insBar(label, value, max, unit, cls, shown) {
         var pctW = max > 0 ? Math.max(2, Math.round(100 * value / max)) : 0;
-        return '<div class="ins-bar-row"><span class="ins-bar-label">' + progEsc(label) + '</span>' +
+        return '<div class="ins-bar-row"><span class="ins-bar-label" title="' + progEsc(label) + '">' + progEsc(label) + '</span>' +
             '<span class="ins-bar-track"><span class="ins-bar-fill ' + (cls || '') + '" style="width:' + pctW + '%"></span></span>' +
-            '<span class="ins-bar-val">' + value + (unit || '') + '</span></div>';
+            '<span class="ins-bar-val">' + (shown != null ? shown : value + (unit || '')) + '</span></div>';
     }
 
     function renderInsights(s) {
@@ -284,9 +328,10 @@
 
         // Routing + chaining side by side
         html += '<div class="ins-two">';
-        var rMax = Math.max.apply(null, (s.routing || []).map(function (r) { return r.count; }).concat([1]));
+        var routes = insRoutes(s.routing);
+        var rMax = Math.max.apply(null, routes.map(function (r) { return r.count; }).concat([1]));
         html += '<div class="ins-section"><h4>Routing</h4>';
-        (s.routing || []).forEach(function (r) { html += insBar(r.group, r.count, rMax, '', 'ins-fill-r'); });
+        routes.forEach(function (r) { html += insBar(r.group, r.count, rMax, '', 'ins-fill-r', r.count + (r.note ? ' · ' + r.note : '')); });
         html += '</div>';
         var cMax = Math.max.apply(null, (s.calls_per_turn || []).map(function (c) { return c.count; }).concat([1]));
         html += '<div class="ins-section"><h4>Tool calls / turn</h4>';
@@ -421,7 +466,7 @@
             L.push('- ' + (m.turns || 0) + ' turns, ' + (m.first_at || '—') + ' → ' + (m.last_at || '—') + '; Gemini round-trips per turn: ' + s.gemini_calls_avg);
             L.push('- Latency p50 / p95: total ' + p('total') + ' · Gemini ' + p('gemini') + ' · tools ' + p('tool') + ' · app/db ' + p('app'), '');
             L.push('## Routing', '');
-            table(['route', 'turns'], (s.routing || []).map(function (r) { return [r.group, r.count]; }));
+            table(['route', 'turns'], insRoutes(s.routing).map(function (r) { return [r.label, r.count]; }));
             L.push('## Tool calls per turn', '');
             table(['tools called', 'turns'], (s.calls_per_turn || []).map(function (x) { return [x.n, x.count]; }));
         } else {
@@ -451,6 +496,12 @@
                 if (names.length) L.push('- Missing at top ' + x.n + ': ' + names.map(function (n) { return n + ' ×' + x.missed_tools[n]; }).join(', '));
             });
             L.push('');
+            var p = sh.parts;
+            if (p && p.turns) {
+                L.push('### What fills the targeted list (top 30), average chars per turn over ' + p.turns + ' turns', '');
+                table(['part', 'chars'], INS_PARTS.map(function (x) { return [x[1], (p.avg || {})[x[0]] || 0]; }).concat([['total', (p.avg || {}).total || 0]]));
+                if ((p.groups || []).length) table(['area', 'matched in % of turns', 'its tools (chars)'], p.groups.map(function (g) { return [g.group, (g.share * 100).toFixed(1) + ' %', g.chars]; }));
+            }
         } else {
             L.push('(' + ((sh && sh.error) || 'could not load the shadow') + ')', '');
         }
