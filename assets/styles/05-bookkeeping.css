@@ -1,0 +1,347 @@
+/* ---------- Income + owner-draw cards (reuse receipt + exp classes, plus these) ---------- */
+.income-paid { flex-direction: row; align-items: center; justify-content: space-between; }
+.income-paid-controls { display: inline-flex; align-items: center; gap: 8px; }
+.income-outstanding {
+    font-size: 12.5px; color: var(--muted);
+    margin: 6px 0 2px; padding: 6px 10px;
+    background: var(--panel-2); border: 1px solid transparent; border-radius: 0;
+}
+.income-unpaid-badge {
+    display: inline-block; margin-top: 2px;
+    font-size: 11px; font-weight: 600; color: var(--warn);
+    background: rgba(245, 158, 11, .16); border-radius: 0; padding: 1px 8px;
+}
+.income-bilag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--accent); text-decoration: none;
+    background: var(--accent-soft); border: 1px solid var(--accent-line);
+    border-radius: 0; padding: 6px 10px; margin-bottom: 8px;
+}
+.income-bilag:hover { text-decoration: underline; }
+/* Attach / replace the invoice file on an entry that already exists. */
+.income-attach {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; padding: 5px 10px; margin-bottom: 8px;
+}
+.income-attach:disabled { opacity: .6; cursor: default; }
+
+/* ---------- Bookkeeping cockpit (kind: bookkeeping) ---------- */
+.books { display: flex; flex-direction: column; gap: 14px; }
+.books-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.books-title { font-weight: 700; font-size: 16px; }
+.books-periods { display: inline-flex; gap: 4px; }
+.books-period {
+    font-size: 12.5px; padding: 4px 10px; border-radius: 0; cursor: pointer;
+    background: var(--panel-2); color: var(--muted); border: 1px solid transparent;
+}
+.books-period.is-active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.books-period:hover { color: var(--text); }
+.books-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.books-nav { display: inline-flex; align-items: center; gap: 6px; }
+.books-navbtn {
+    background: var(--panel-2); border: 1px solid transparent; color: var(--text);
+    border-radius: 0; cursor: pointer;
+    width: 26px; height: 26px; line-height: 1; font-size: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.books-navbtn:hover { border-color: var(--accent); color: var(--accent); }
+.books-navbtn:disabled { opacity: .4; cursor: default; }
+.books-navlabel { font-size: 13px; font-weight: 600; min-width: 84px; text-align: center; }
+
+/* KPI tiles */
+.books-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.books-kpi {
+    background: var(--panel-2); border: 1px solid transparent;
+    border-radius: 0; padding: 12px 14px;
+}
+.books-kpi-label { font-size: 12px; color: var(--muted); }
+.books-kpi-val { font-size: 24px; font-weight: 700; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+.books-kpi-sub { font-size: 11.5px; color: var(--muted); }
+.books-kpi-warn .books-kpi-val { color: var(--warn); }
+.books-kpi-ok .books-kpi-val { color: var(--ok); }
+.books-kpi-accent { border-color: var(--accent-line); }
+.books-kpi-accent .books-kpi-val { color: var(--accent); }
+.books-strap { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Modules grid */
+.books-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.books-module {
+    background: var(--panel); border: 1px solid transparent;
+    border-radius: 0; padding: 12px; min-width: 0;
+}
+.books-module-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.books-module-title { font-weight: 600; font-size: 14px; }
+.books-module-total { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.books-note { font-size: 12px; color: var(--warn); margin-top: 4px; }
+.books-add {
+    font-size: 12px; padding: 3px 10px; border-radius: 0; cursor: pointer;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line);
+    white-space: nowrap; line-height: 1.4;
+}
+.books-add:hover { filter: brightness(1.08); }
+.books-addform { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.books-addinput {
+    flex: 1 1 90px; min-width: 0; padding: 6px 8px; font-size: 13px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid transparent; border-radius: 0;
+}
+.books-addinput:focus { outline: none; border-color: var(--accent); }
+.books-addsave {
+    padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: none; border-radius: 0;
+}
+.books-addsave:disabled { opacity: .6; cursor: default; }
+/* "+ Add" choice popover (manual vs photo) */
+.books-addmenu {
+    position: absolute; top: 100%; right: 0; z-index: 20; margin-top: 4px;
+    display: flex; flex-direction: column; min-width: 168px;
+    background: var(--panel-2); border: 1px solid transparent;
+    border-radius: 0; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.28);
+}
+.books-addmenu-item {
+    text-align: left; padding: 8px 10px; font-size: 13px; cursor: pointer;
+    background: transparent; color: var(--text); border: none; border-radius: 0;
+}
+.books-addmenu-item:hover { background: var(--accent-soft); color: var(--accent); }
+.books-reading { font-size: 13px; color: var(--muted); padding: 14px 4px; }
+/* Owner-draw rows: reveal the delete affordance on hover/focus */
+.books-row-del { flex: 0 0 auto; opacity: .55; }
+.books-row-draw:hover .books-row-del, .books-row-del:focus-visible { opacity: 1; }
+
+/* Moms (quarterly VAT settlement) card */
+.moms-card { display: flex; flex-direction: column; gap: 12px; }
+.moms-hero {
+    border: 1px solid transparent; border-radius: 0;
+    padding: 16px 18px; text-align: center; background: var(--panel-2);
+}
+.moms-hero.is-pay { border-color: var(--accent-line); background: var(--accent-soft); }
+.moms-hero-label { font-size: 12.5px; color: var(--muted); }
+.moms-hero-val { font-size: 30px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.moms-hero.is-pay .moms-hero-val { color: var(--accent); }
+.moms-hero.is-refund .moms-hero-val { color: var(--ok); }
+.moms-calc {
+    background: var(--panel); border: 1px solid transparent;
+    border-radius: 0; padding: 6px 12px;
+}
+.moms-row {
+    display: grid; grid-template-columns: 18px 1fr auto; align-items: baseline;
+    gap: 8px; padding: 7px 0; font-size: 13.5px; font-variant-numeric: tabular-nums;
+}
+.moms-row + .moms-row { border-top: 1px solid var(--line); }
+.moms-op { color: var(--muted); text-align: center; }
+.moms-row-label { color: var(--text); }
+.moms-row-val { font-weight: 600; }
+.moms-row.is-total { font-weight: 700; }
+.moms-row.is-total .moms-row-val { font-size: 15px; }
+.moms-deadline {
+    font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums;
+    padding: 8px 12px; border: 1px solid transparent; border-radius: 0;
+    background: var(--panel-2);
+}
+.moms-deadline.is-soon { color: var(--warn); border-color: var(--warn); }
+.moms-deadline.is-overdue { color: #ef4444; border-color: #ef4444; font-weight: 600; }
+.moms-note { font-size: 12px; color: var(--warn); }
+.moms-foot { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.moms-record {
+    align-self: flex-start; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); border: none; border-radius: 0;
+}
+.moms-record:hover { filter: brightness(1.08); }
+.moms-record:disabled { opacity: .6; cursor: default; }
+
+/* Cash position card */
+.cash-card { display: flex; flex-direction: column; gap: 12px; }
+.cash-heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.cash-hero {
+    border: 1px solid transparent; border-radius: 0;
+    padding: 14px 16px; background: var(--panel-2);
+}
+.cash-hero.is-expected { border-color: var(--accent-line); background: var(--accent-soft); }
+.cash-hero-label { font-size: 12.5px; color: var(--muted); }
+.cash-hero-val { font-size: 26px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cash-hero.is-expected .cash-hero-val { color: var(--accent); }
+.cash-hero.is-free .cash-hero-val { color: var(--ok); }
+.cash-hero.is-negative .cash-hero-val { color: #ef4444; }
+.cash-hero-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.cash-reserve { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cash-refund { font-size: 12.5px; color: var(--ok); font-variant-numeric: tabular-nums; }
+.cash-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.cash-col { background: var(--panel); border: 1px solid transparent; border-radius: 0; padding: 10px 12px; }
+.cash-col-head { font-weight: 600; font-size: 13px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.cash-col.cash-in .cash-col-head { color: var(--ok); }
+.cash-col.cash-out .cash-col-head { color: var(--warn); }
+.cash-col-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); padding: 3px 0; }
+.cash-opening { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cash-moves-head { font-weight: 600; font-size: 13px; margin-top: 2px; }
+.cash-pos { color: var(--ok); }
+.cash-neg { color: var(--warn); }
+.cash-add { align-self: flex-start; }
+.cash-addform select.books-addinput { flex: 0 0 auto; }
+
+/* Profit & loss (resultatopgørelse) card */
+.pl-card { display: flex; flex-direction: column; gap: 12px; }
+.pl-statement {
+    background: var(--panel); border: 1px solid transparent;
+    border-radius: 0; padding: 8px 14px;
+}
+.pl-line {
+    display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+    padding: 6px 0; font-size: 13.5px; font-variant-numeric: tabular-nums;
+}
+.pl-line-val { font-weight: 600; white-space: nowrap; }
+.pl-subhead { font-size: 12px; color: var(--muted); padding: 8px 0 2px; font-weight: 600; }
+.pl-cat { color: var(--muted); font-size: 12.5px; padding: 3px 0; }
+.pl-cat .pl-line-val { font-weight: 500; }
+.pl-revenue { border-bottom: 1px solid var(--line); }
+.pl-revenue .pl-line-val { color: var(--ok); }
+.pl-expenses { border-top: 1px solid var(--line); }
+.pl-profit { border-top: 2px solid var(--border); margin-top: 4px; font-size: 15px; font-weight: 700; }
+.pl-profit .pl-line-val { font-size: 16px; }
+.pl-profit.is-profit .pl-line-val { color: var(--accent); }
+.pl-profit.is-loss .pl-line-val { color: #ef4444; }
+.pl-note { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Generated invoice: document link + line items on the income card */
+.income-invoice-doc { display: inline-block; }
+.income-lines { list-style: none; margin: 8px 0 0; padding: 8px 12px; background: var(--panel);
+    border: 1px solid transparent; border-radius: 0; }
+.income-lines li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0;
+    font-size: 13px; border-top: 1px solid var(--line); }
+.income-lines li:first-child { border-top: none; }
+.income-line-desc { min-width: 0; }
+
+/* Mileage (kørsel) card */
+.mileage-card { display: flex; flex-direction: column; gap: 12px; }
+.mileage-counter { background: var(--panel-2); border: 1px solid transparent; border-radius: 0; padding: 10px 14px; }
+.mileage-counter.is-over { border-color: var(--warn); }
+.mileage-counter-text { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.mileage-counter.is-over .mileage-counter-text { color: var(--warn); }
+.mileage-bar { height: 7px; background: var(--line); border-radius: 0; overflow: hidden; }
+.mileage-bar-fill { height: 100%; background: var(--accent); border-radius: 0; transition: width .3s; }
+.mileage-counter.is-over .mileage-bar-fill { background: var(--warn); }
+.mileage-dist { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.mileage-link { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 12.5px; padding: 0; text-decoration: underline; }
+.mileage-dist-edit { display: inline-flex; gap: 6px; }
+.mileage-dist-edit .books-addinput { flex: 0 0 90px; }
+.mileage-add { align-self: flex-start; }
+.mileage-badge { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 0; vertical-align: middle; }
+.mileage-badge-business { background: var(--accent-soft); color: var(--accent); }
+.mileage-badge-commuter { background: var(--panel-2); color: var(--muted); border: 1px solid transparent; }
+
+/* Mileage — suggested drives (phase 5) */
+.mileage-suggest { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 0; }
+.mileage-suggest-head { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+.mileage-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--accent-line); }
+.mileage-sug:first-of-type { border-top: none; }
+.mileage-sug-main { flex: 1 1 160px; min-width: 0; }
+.mileage-sug-route { font-size: 13px; font-weight: 600; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mileage-sug-meta { font-size: 11px; color: var(--muted); }
+.mileage-sug-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.mileage-sug-sel { flex: 0 0 auto; max-width: 130px; }
+.mileage-sug-dismiss { color: var(--muted); }
+
+/* Mileage destinations — compact, grouped by tax type */
+.mileage-dests { display: flex; flex-direction: column; gap: 6px; }
+.mileage-dests-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.mileage-dests-title { font-size: 12.5px; font-weight: 600; color: var(--text-strong); }
+
+.mileage-group-label {
+    display: flex; align-items: center; gap: 6px; margin-top: 8px;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+}
+.mileage-group-label:first-of-type { margin-top: 2px; }
+.mileage-group-label::before { content: ''; width: 8px; height: 8px; border-radius: 0; flex: 0 0 auto; }
+.mileage-group-business::before { background: var(--accent); }
+.mileage-group-commute::before { background: var(--muted); }
+
+.mileage-dest {
+    background: var(--panel-2); border: 1px solid transparent; border-left: 3px solid var(--border);
+    border-radius: 0; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px;
+}
+.mileage-dest-business { border-left-color: var(--accent); }
+.mileage-dest-commute { border-left-color: var(--muted); }
+.mileage-dest-top { display: flex; align-items: center; gap: 8px; }
+.mileage-dest-name {
+    font-weight: 600; color: var(--text-strong); font-size: 13px; flex: 1 1 auto;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mileage-dest-dist {
+    font-size: 11px; color: var(--muted); background: var(--panel); border: 1px solid transparent;
+    border-radius: 0; padding: 1px 8px; white-space: nowrap; flex: 0 0 auto;
+}
+.mileage-dest-edit { flex: 0 0 auto; font-size: 13px; line-height: 1; padding: 2px 4px; text-decoration: none; }
+.mileage-dest-figs { font-size: 11px; color: var(--muted); }
+
+.mileage-mini { display: flex; align-items: center; gap: 8px; }
+.mileage-mini-bar { flex: 1 1 auto; height: 5px; background: var(--line); border-radius: 0; overflow: hidden; }
+.mileage-mini-fill { height: 100%; background: var(--accent); border-radius: 0; transition: width .3s; }
+.mileage-mini.is-over .mileage-mini-fill { background: var(--warn); }
+.mileage-mini-label { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.mileage-mini.is-over .mileage-mini-label { color: var(--warn); }
+
+.mileage-dest-editor { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; margin-top: 2px; border-top: 1px dashed var(--border); }
+.mileage-editrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mileage-editrow .books-addinput { flex: 1 1 120px; min-width: 0; }
+.mileage-editrow select.books-addinput { flex: 0 0 auto; }
+.mileage-lookup-msg { font-size: 12px; color: var(--muted); min-height: 1em; }
+.mileage-archive { color: var(--error); margin-left: auto; }
+.mileage-logform { flex-wrap: wrap; }
+.mileage-destsel { flex: 1 1 140px; }
+
+
+.books-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.books-chip {
+    font-size: 11.5px; padding: 2px 8px; border-radius: 0;
+    background: var(--panel-2); border: 1px solid transparent; color: var(--muted);
+}
+.books-chip-unpaid { color: var(--warn); }
+.books-chip-paid { color: var(--ok); }
+
+.books-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.books-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.books-row:first-child { border-top: 0; }
+.books-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.books-amt { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: 13px; }
+.books-row-click { cursor: pointer; border-radius: 0; }
+.books-row-click:hover { background: var(--accent-soft); }
+.books-empty { color: var(--muted); font-size: 12.5px; justify-content: center; }
+
+.books-badge { font-size: 10.5px; font-weight: 600; border-radius: 0; padding: 1px 7px; flex: 0 0 auto; }
+.books-badge-draft { color: var(--muted); background: var(--panel-2); }
+.books-badge-unpaid { color: var(--warn); background: rgba(245, 158, 11, .16); }
+.books-badge-paid { color: var(--ok); background: rgba(52, 211, 153, .16); }
+
+.books-detail-bar { margin-bottom: 10px; }
+.books-back {
+    background: transparent; border: 0; color: var(--accent); cursor: pointer;
+    font-size: 13px; padding: 4px 0;
+}
+
+/* Shared visible delete button (SVG in currentColor) */
+.icon-del {
+    flex: 0 0 auto;
+    background: transparent; border: 0; cursor: pointer;
+    color: var(--muted);
+    padding: 4px 6px; border-radius: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.icon-del:hover { color: var(--error); background: rgba(248, 113, 113, .15); }
+.icon-del:disabled { opacity: .4; cursor: default; }
+
+.icon-export {
+    flex: 0 0 auto;
+    background: transparent; border: 0; cursor: pointer;
+    color: var(--muted);
+    padding: 4px 6px; border-radius: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.icon-export:hover { color: var(--accent); background: var(--accent-soft); }
+
+/* Small standalone notice card (e.g. deleted) */
+.notice-card { align-self: stretch; max-width: 100%; }
+.notice-title { font-weight: 600; }
+.notice-detail { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.notice-deleted .notice-title::before { content: "🗑 "; }
+.notice-deleted .notice-detail { text-decoration: line-through; }
+

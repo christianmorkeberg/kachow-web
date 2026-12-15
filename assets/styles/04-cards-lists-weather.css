@@ -1,0 +1,223 @@
+/* ---------- Interactive cards (workout plan; reusable) ---------- */
+.plan-card {
+    align-self: stretch;
+    max-width: 100%;
+    background: var(--panel);
+    border: 1px solid transparent;
+    border-radius: 0;
+    padding: 12px 14px;
+}
+.plan-card-title { font-weight: 700; margin-bottom: 8px; }
+
+/* ---------- Shopping card: inline add + reveal recently-ticked ---------- */
+.shop-add { display: flex; gap: 8px; margin-top: 10px; }
+/* List card header: title + the "Grouped" switch. */
+.shop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.shop-head .plan-card-title { margin-bottom: 0; }
+.shop-group-toggle { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 4px 0;
+    color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.shop-group-toggle .sgt-track { width: 30px; height: 17px; border-radius: 0; background: var(--border);
+    position: relative; transition: background .15s; flex-shrink: 0; }
+.shop-group-toggle .sgt-knob { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 0;
+    background: var(--text); transition: transform .15s; }
+.shop-group-toggle.on { color: var(--text); }
+.shop-group-toggle.on .sgt-track { background: var(--accent); }
+.shop-group-toggle.on .sgt-knob { transform: translateX(13px); background: var(--accent-ink); }
+.shop-add-input {
+    flex: 1; min-width: 0;
+    background: var(--panel-2); border: 1px solid transparent; color: var(--text);
+    border-radius: 0; padding: 9px 11px; font: inherit; outline: none;
+}
+.shop-add-input:focus { border-color: var(--accent); }
+.shop-add-btn {
+    flex: 0 0 auto; width: 40px;
+    background: transparent; border: 1px solid var(--border); color: var(--accent);
+    border-radius: 0; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.shop-add-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.shop-checked { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.shop-checked > summary {
+    list-style: none; cursor: pointer; color: var(--muted); font-size: 13px;
+    user-select: none; -webkit-user-select: none;
+}
+.shop-checked > summary::-webkit-details-marker { display: none; }
+.shop-checked > summary::before { content: '▸ '; }
+.shop-checked[open] > summary::before { content: '▾ '; }
+.shop-checked .plan-items { margin-top: 8px; }
+.plan-day + .plan-day { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.plan-day-head { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.plan-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.plan-items li label { display: flex; align-items: center; gap: 11px; cursor: pointer; }
+.plan-items input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px; height: 22px;
+    flex: 0 0 auto;
+    margin: 0;
+    border: 2px solid var(--border-strong);
+    border-radius: 0;
+    background: var(--panel-2);
+    cursor: pointer;
+    position: relative;
+    transition: background .15s ease, border-color .15s ease;
+}
+.plan-items input[type="checkbox"]:hover { border-color: var(--accent); }
+.plan-items input[type="checkbox"]:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+/* Drawn checkmark (rotated border) in the dark ink colour, visible on the blue fill. */
+.plan-items input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 6px; top: 2px;
+    width: 6px; height: 11px;
+    border: solid var(--accent-ink);
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+}
+.plan-items input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
+.plan-items li.done span { text-decoration: line-through; color: var(--muted); }
+/* A shared (look-only) plan: a plain mark where your own plan has a tick box. */
+.plan-items li.ro { display: flex; align-items: baseline; gap: 11px; }
+.plan-ro-mark { flex: 0 0 22px; text-align: center; color: var(--muted); }
+.plan-items li.ro.done .plan-ro-mark { color: var(--ok); }
+.plan-empty { color: var(--muted); font-size: 14px; }
+.plan-logged { font-size: 12px; color: var(--ok); margin-left: 4px; }
+
+/* Read-only calendar agenda card */
+/* Note: spacing uses margins, not flex `gap` — older iOS Safari (<14.1) ignores
+   `gap` on flex, which would collapse the time and title together. */
+/* Month grid (calendar_month): Monday-first, dots on a phone, titles on desktop. */
+.cm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cm-head .cm-title { margin: 0; text-transform: capitalize; }
+.cm-nav { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 0;
+    width: 32px; height: 28px; font-size: 18px; line-height: 1; cursor: pointer; }
+.cm-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cm-wd { font-size: 11px; color: var(--muted); text-align: center; padding: 2px 0 4px; text-transform: capitalize; }
+.cm-day { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 44px; padding: 4px 2px;
+    border: 1px solid transparent; border-radius: 0; background: var(--panel); color: var(--text);
+    cursor: pointer; font: inherit; min-width: 0; }
+.cm-day.out { opacity: .4; }
+.cm-day.today .cm-num { background: var(--accent); color: var(--accent-ink); border-radius: 0; padding: 0 6px; }
+.cm-day.sel { border-color: var(--accent); }
+.cm-num { font-size: 12.5px; font-weight: 600; }
+.cm-dots { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+.cm-dot { width: 6px; height: 6px; border-radius: 50%; }
+.cm-titles { display: none; }
+.cm-detail { margin-top: 10px; }
+@media (min-width: 1024px) {
+    .cm-day { align-items: stretch; min-height: 92px; padding: 4px; }
+    .cm-num { align-self: flex-start; }
+    .cm-dots { display: none; }
+    .cm-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .cm-ev { font-size: 11px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        border-left: 3px solid var(--accent); padding-left: 4px; }
+    .cm-ev.all-day { background: var(--accent-soft); border-radius: 0; }
+    .cm-more { font-size: 11px; color: var(--muted); text-align: left; }
+}
+
+.agenda-items { list-style: none; margin: 0; padding: 0; }
+.agenda-items li {
+    display: flex;
+    align-items: baseline;
+    cursor: pointer;
+    border-radius: 0;
+    padding: 4px 6px;
+    margin: 0 -6px;                 /* keep text aligned; padding is just hit/hover area */
+    transition: background .15s ease;
+    outline: none;
+}
+.agenda-items li + li { margin-top: 4px; }
+.agenda-items li:hover,
+.agenda-items li:focus-visible { background: var(--panel-2); }
+.agenda-time {
+    flex: 0 0 auto;
+    min-width: 84px;
+    margin-right: 12px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    white-space: nowrap;
+}
+.agenda-items li.all-day .agenda-time { color: var(--muted); }
+.agenda-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.agenda-title { word-wrap: break-word; }
+.cal-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 7px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+    flex: 0 0 auto;
+}
+.agenda-meta { font-size: 12px; color: var(--muted); }
+
+/* ---------- Weather card ---------- */
+.wx-now { display: flex; align-items: center; gap: 14px; padding: 4px 0 10px; }
+.wx-now-sym { font-size: 46px; line-height: 1; }
+.wx-now-main { display: flex; flex-direction: column; }
+.wx-now-temp { font-size: 34px; font-weight: 700; line-height: 1.1; }
+.wx-now-stats { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+/* Hourly strip: horizontal scroll on narrow screens. */
+.wx-hourly {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    scrollbar-width: thin;
+}
+.wx-hour {
+    flex: 0 0 auto;
+    width: 56px;
+    text-align: center;
+    background: var(--panel-2);
+    border-radius: 0;
+    padding: 8px 4px;
+}
+.wx-hour-time { font-size: 12px; color: var(--muted); }
+.wx-hour .wx-sym { font-size: 22px; display: block; margin: 4px 0 2px; }
+.wx-hour-temp { font-size: 14px; font-weight: 600; }
+.wx-hour-precip { font-size: 11px; color: var(--accent); }
+
+.wx-days { display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: 6px; }
+.wx-day { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.wx-day + .wx-day { border-top: 1px solid var(--line); }
+.wx-day-name { flex: 0 0 34px; font-weight: 600; }
+.wx-day .wx-sym { font-size: 22px; flex: 0 0 auto; width: 26px; text-align: center; }
+.wx-day-temp { flex: 0 0 auto; min-width: 82px; font-variant-numeric: tabular-nums; }
+.wx-day-extra { font-size: 12px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+
+/* Fun little animations on the weather glyphs. */
+.wx-sym, .wx-now-sym { display: inline-block; }
+.wx-spin  { animation: wx-spin 14s linear infinite; }
+.wx-glow  { animation: wx-glow 3.2s ease-in-out infinite; }
+.wx-drift { animation: wx-drift 4s ease-in-out infinite; }
+.wx-rain  { animation: wx-rain 1.6s ease-in-out infinite; }
+@keyframes wx-spin  { to { transform: rotate(360deg); } }
+@keyframes wx-glow  { 0%, 100% { opacity: .7; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes wx-drift { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(3px); } }
+@keyframes wx-rain  { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
+/* ---------- Expenses summary card ---------- */
+.exp-totals { margin-bottom: 10px; }
+.exp-cur + .exp-cur { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.exp-total { font-size: 30px; font-weight: 700; margin: 2px 0 2px; }
+.exp-sub { font-size: 12.5px; color: var(--muted); }
+.exp-breakdown { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.exp-cat {
+    font-size: 12px; color: var(--text);
+    background: var(--panel-2); border: 1px solid transparent;
+    border-radius: 0; padding: 3px 10px;
+}
+.exp-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.exp-list li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; }
+.exp-list li + li { border-top: 1px solid var(--line); }
+.exp-when { flex: 1; min-width: 0; }
+.exp-main { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exp-note { font-size: 12px; color: var(--muted); margin-top: 1px; word-wrap: break-word; }
+.exp-amt { flex: 0 0 auto; font-variant-numeric: tabular-nums; padding-top: 1px; }
+

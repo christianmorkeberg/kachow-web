@@ -1,0 +1,67 @@
+/* ---------- Auth ---------- */
+.auth {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+.card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .35);
+}
+.card h1 { margin: 0; font-size: 28px; }
+.card > .muted { margin: -8px 0 6px; }
+.card label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--muted);
+}
+.card label.checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+}
+input[type="email"],
+input[type="password"],
+textarea {
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    color: var(--text);
+    border-radius: 0;
+    padding: 11px 12px;
+    font: inherit;
+    outline: none;
+}
+input:focus, textarea:focus { border-color: var(--accent); }
+
+button {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: 0;
+    padding: 11px 14px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+button:disabled { opacity: .55; cursor: default; }
+button.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-size: 20px;
+    line-height: 1;
+    padding: 0 12px;
+}
+

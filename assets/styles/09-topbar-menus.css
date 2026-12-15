@@ -1,0 +1,171 @@
+/* ---------- Voice controls ---------- */
+button.iconbtn {
+    background: transparent;
+    color: var(--text);
+    font-weight: 400;
+    font-size: 15px;
+    padding: 5px 10px;
+    cursor: pointer;
+    opacity: .5;                 /* muted look when off (works despite emoji color) */
+}
+button.iconbtn.on {
+    opacity: 1;
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+}
+/* History (🕘) and notifications (🔔) are plain actions, not on/off toggles,
+   so they shouldn't look dimmed like the muted toggle-off state. */
+#historyBtn, #notifBtn, #inboxBtn { opacity: .9; }
+#historyBtn:hover, #notifBtn:hover, #inboxBtn:hover { opacity: 1; }
+
+/* Notification history: the bell with an unread count, and the list. */
+.inbox-btn { position: relative; }
+.inbox-count { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 0;
+    background: var(--accent); color: var(--accent-ink); font-size: 10.5px; font-weight: 700; line-height: 16px;
+    text-align: center; box-sizing: border-box; }
+.inbox-btn.has-unread { opacity: 1; }
+.inbox-item { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.inbox-item.unread { background: var(--accent-soft); border-color: var(--accent-line); }
+.inbox-ic { flex-shrink: 0; width: 20px; margin-top: 2px; color: var(--accent); }
+.inbox-item .history-main { min-width: 0; }
+.inbox-body { font-size: 13px; color: var(--text); white-space: pre-wrap; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.inbox-item.unread .history-title::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); margin-right: 6px; vertical-align: middle; }
+.inbox-readall, .inbox-settings, .inbox-more { background: none; border: 0; color: var(--accent); font: inherit; font-size: 12.5px;
+    cursor: pointer; padding: 6px 8px; }
+.inbox-readall { margin-left: auto; }
+.inbox-settings, .inbox-more { display: block; width: 100%; text-align: center; border-top: 1px solid var(--line); }
+
+.composer .mic { font-size: 18px; }
+.composer .mic.listening {
+    /* Filled pill + pulsing ring — visible even though iOS ignores CSS color on
+       the emoji glyph. */
+    background: var(--error);
+    border-color: var(--error);
+    animation: mic-pulse 1.2s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, .55); }
+    50%      { box-shadow: 0 0 0 7px rgba(248, 113, 113, 0); }
+}
+
+/* ---------- Compact top bar on narrow phones ---------- */
+@media (max-width: 480px) {
+    .topbar { padding-left: 12px; padding-right: 12px; }
+    .topbar-actions { gap: 8px; }
+    .badge .label { display: none; }        /* calendar → icon only */
+    .who-full { display: none; }            /* name → first initial only */
+    .who-initial { display: inline-flex; }
+    .logout .label { display: none; }       /* log out → door icon */
+    .logout .icon { display: inline; }
+    .avatar { width: 32px; height: 32px; }
+
+    /* Quick-action chips: keep them small and well-spaced so they don't
+       collide when they wrap on a narrow phone. */
+    .chips { gap: 8px 8px; max-width: 100%; }
+    .chip { font-size: 12.5px; padding: 6px 11px; }
+
+    /* Give the text field more room: tighter gaps/padding + slimmer buttons. */
+    .composer { gap: 6px; padding-left: 10px; padding-right: 10px; }
+    .composer-menu > summary,
+    .composer .mic { padding: 0 9px; }
+    #send { width: 40px; min-width: 40px; }
+}
+
+/* ---------- Email connect menu (topbar) ---------- */
+.email-menu { position: relative; }
+.email-menu > summary {
+    list-style: none;
+    cursor: pointer;
+}
+.email-menu > summary::-webkit-details-marker { display: none; }
+.email-menu-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 40;
+    min-width: 220px;
+    max-width: 80vw;
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    border-radius: 0;
+    padding: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+}
+.email-menu-head { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 4px 6px; }
+.email-menu-acc { display: flex; align-items: center; gap: 8px; padding: 4px 6px; font-size: 13px; word-break: break-all; }
+.email-menu-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: var(--muted); }
+.email-menu-gmail { background: #ea4335; }
+.email-menu-outlook { background: #0a84ff; }
+.email-menu-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+.email-menu-item {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 8px;
+    border-radius: 0;
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+}
+.email-menu-item:hover { background: var(--accent-soft); }
+
+/* ---------- Top-bar overflow menu (☰) ---------- */
+.topbar-menu { position: relative; display: flex; }
+.topbar-menu > summary {
+    list-style: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; line-height: 1;
+}
+.topbar-menu > summary::-webkit-details-marker { display: none; }
+.topbar-menu[open] > summary { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.topbar-menu-pop {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 50;
+    min-width: 230px; max-width: 84vw;
+    background: var(--panel-2); border: 1px solid transparent; border-radius: 0;
+    padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.5);
+}
+.tm-identity { padding: 6px 10px 2px; font-weight: 700; color: var(--text); word-break: break-word; }
+.tm-head { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 6px 10px 3px; }
+.tm-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+.tm-acc { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 13px; color: var(--muted); word-break: break-all; }
+.tm-item {
+    display: block; width: 100%; box-sizing: border-box; text-align: left;
+    background: none; border: 0; color: var(--text); font: inherit; font-size: 14px;
+    padding: 9px 10px; border-radius: 0; text-decoration: none; cursor: pointer;
+}
+.tm-item:hover { background: var(--accent-soft); }
+.tm-item.tm-on { color: var(--accent); }
+.tm-version { padding: 8px 10px 4px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; user-select: all; word-break: break-word; }
+
+/* ---------- IMAP connect modal ---------- */
+.imap-hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; line-height: 1.5; }
+.imap-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.imap-label input { display: block; width: 100%; margin-top: 4px; }
+.imap-advanced { margin: 4px 0 12px; }
+.imap-advanced > summary { cursor: pointer; font-size: 13px; color: var(--accent); margin-bottom: 8px; }
+.imap-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+.imap-check input { width: auto; }
+.imap-error {
+    background: #2a1414; border: 1px solid #5a2020; color: #fecaca;
+    border-radius: 0; padding: 8px 10px; font-size: 13px; margin-bottom: 10px;
+    word-break: break-word;
+}
+.imap-connect {
+    width: 100%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    font-weight: 600;
+    padding: 10px;
+    border-radius: 0;
+    cursor: pointer;
+}
+.imap-connect:disabled { opacity: .6; cursor: default; }
+

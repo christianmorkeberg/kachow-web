@@ -1,0 +1,309 @@
+/* ---------- Work-log card ---------- */
+.worklog-jobs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.worklog-job {
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    border-radius: 0;
+    padding: 4px 11px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.worklog-entry { padding: 8px 0; border-top: 1px solid var(--line); }
+.worklog-entry:first-of-type { border-top: 0; }
+.worklog-entry-meta { font-size: 12px; color: var(--muted); }
+.worklog-entry-desc { margin-top: 2px; white-space: pre-wrap; word-break: break-word; }
+
+/* ---------- Email cards ---------- */
+.email-card .email-row {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    border-radius: 0;
+    padding: 9px 11px;
+    margin-top: 8px;
+    cursor: pointer;
+    color: var(--text);
+}
+.email-card .email-row:hover { border-color: var(--accent); }
+.email-row-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.email-from { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.email-date { color: var(--muted); font-size: 12px; flex: 0 0 auto; }
+.email-subject { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.email-snippet {
+    margin-top: 2px; color: var(--muted); font-size: 13px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Unread: accent dot + bolder sender. */
+.email-row.unread .email-from { font-weight: 800; }
+.email-row.unread .email-from::before {
+    content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); margin-right: 7px; vertical-align: middle;
+}
+.email-empty { color: var(--muted); margin-top: 6px; }
+
+.email-open .email-meta,
+.email-draft .email-meta { color: var(--muted); font-size: 13px; margin-bottom: 2px; }
+.email-body {
+    margin-top: 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    max-height: 320px;
+    overflow-y: auto;
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    border-radius: 0;
+    padding: 10px 12px;
+}
+/* HTML email body rendered in a sandboxed iframe (white page, like a mail client) */
+.email-html {
+    margin-top: 8px;
+    width: 100%;
+    height: 320px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: #fff;
+    display: block;
+}
+.email-note { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.email-draft.sent { border-color: #2e6f4e; }
+.email-back-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: none; border: 0; color: var(--accent);
+    font: inherit; font-size: 13px; padding: 2px 0; margin-bottom: 6px;
+    cursor: pointer;
+}
+.email-back-btn:hover { text-decoration: underline; }
+.email-actions { margin-top: 10px; }
+.email-reply-btn {
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    color: var(--text);
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 0;
+    cursor: pointer;
+}
+.email-reply-btn:hover { border-color: var(--accent); }
+.email-send-btn {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 0;
+    cursor: pointer;
+}
+.email-send-btn:disabled { opacity: .6; cursor: default; }
+.email-send-status { margin-left: 10px; font-size: 13px; color: var(--error); }
+
+/* Editable draft fields */
+.email-field { display: block; margin-top: 8px; }
+.email-field-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 3px; }
+.email-field-input {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    border-radius: 0;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+}
+.email-field-input:focus { border-color: var(--accent); outline: none; }
+.email-field-body { resize: vertical; min-height: 110px; line-height: 1.45; }
+.email-field-input:disabled { opacity: .7; }
+
+/* ---------- Cycle (period) card ---------- */
+.cycle-card { text-align: center; }
+.cycle-ring-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 6px; }
+.cyc-ring { display: block; }
+.cyc-track { stroke: var(--border); }
+/* Inner-seasons palette — arcs and legend swatches share these hues.
+   Winter (menstrual) is red — the intuitive period colour. */
+.cyc-winter { stroke: #ef4444; }  /* menstrual — red */
+.cyc-spring { stroke: #34d399; }  /* follicular */
+.cyc-summer { stroke: #facc15; }  /* ovulation */
+.cyc-autumn { stroke: #fb923c; }  /* luteal */
+.cyc-arc { transition: stroke-dasharray .6s ease; }
+.cyc-marker {
+    fill: #fff;
+    stroke: #0b1220; stroke-width: 2;
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, .8));
+    animation: cyc-pulse 2.4s ease-in-out infinite;
+    transform-box: fill-box; transform-origin: center;
+}
+@keyframes cyc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.cyc-emoji { font-size: 30px; }
+.cyc-dayn { fill: var(--text); font-size: 15px; font-weight: 700; }
+.cycle-phase { margin-top: 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.cycle-season { font-weight: 700; font-size: 15px; }
+.cycle-phase-sub { font-size: 12px; color: var(--muted); text-transform: capitalize; }
+
+/* Legend — swatch colours match the ring arcs exactly */
+.cycle-legend {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px;
+    margin-top: 10px; font-size: 12px; color: var(--muted);
+}
+.cycle-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.cycle-legend-item.on { color: var(--text); font-weight: 600; }
+.cycle-swatch { width: 10px; height: 10px; border-radius: 0; display: inline-block; }
+.cycle-swatch.cyc-winter { background: #ef4444; }
+.cycle-swatch.cyc-spring { background: #34d399; }
+.cycle-swatch.cyc-summer { background: #facc15; }
+.cycle-swatch.cyc-autumn { background: #fb923c; }
+
+.cycle-count { margin-top: 10px; font-size: 14px; color: var(--text); }
+.cycle-count b { color: var(--accent); }
+.cycle-fertile {
+    margin-top: 10px; padding: 8px 10px; border-radius: 0;
+    background: rgba(250, 204, 21, .10); border: 1px solid rgba(250, 204, 21, .30);
+    font-size: 12.5px; color: var(--text);
+    display: flex; flex-direction: column; gap: 2px;
+}
+.cycle-fertile.active { background: rgba(250, 204, 21, .20); border-color: rgba(250, 204, 21, .55); }
+.cycle-caveat { font-size: 11px; color: var(--muted); }
+.cycle-fertile-toggle {
+    margin-top: 8px; background: transparent; border: 0; color: var(--accent);
+    font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 2px;
+}
+
+/* Mood & energy */
+.cycle-mood { margin-top: 14px; text-align: left; }
+.cycle-mood-head { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.cycle-me-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.cycle-me-label { flex: 0 0 52px; font-size: 12.5px; color: var(--muted); }
+.cycle-me-opts { display: flex; gap: 6px; }
+.cycle-me-opt {
+    width: 34px; height: 34px; border-radius: 0; cursor: pointer;
+    background: var(--panel-2); border: 1px solid transparent; padding: 0;
+    display: inline-flex; align-items: flex-end; justify-content: center; position: relative; overflow: hidden;
+}
+.cycle-me-opt.is-mood { font-size: 18px; align-items: center; }
+.cycle-me-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, .35); }
+.cycle-energy-fill { display: block; width: 60%; border-radius: 0; background: var(--accent); }
+.cycle-me-opt.on .cycle-energy-fill { background: #34d399; }
+
+.cycle-trend {
+    margin-top: 10px; display: flex; align-items: flex-end; gap: 3px;
+    height: 52px; padding: 4px; background: var(--panel-2); border-radius: 0;
+}
+.cycle-trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+.cycle-trend-mood { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.cycle-trend-mood.empty { background: var(--border); }
+.cycle-trend-barwrap { width: 8px; height: 32px; display: flex; align-items: flex-end; }
+.cycle-trend-bar { width: 100%; background: var(--accent); border-radius: 0; min-height: 2px; }
+.cycle-trend-bar.empty { background: var(--border); height: 2px; }
+.cycle-trend-legend { margin-top: 4px; font-size: 11px; color: var(--muted); }
+.cycle-recent { margin-top: 12px; text-align: left; }
+.cycle-recent-head { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.cycle-recent-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13px; padding: 3px 0; border-top: 1px solid var(--line);
+}
+.cycle-recent-row:first-of-type { border-top: 0; }
+.cycle-empty { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.cycle-current { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.cycle-log { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.cycle-date-row { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.cycle-date-input {
+    background: var(--panel-2); border: 1px solid transparent; color: var(--text);
+    border-radius: 0; padding: 6px 8px; font: inherit; font-size: 13px; outline: none;
+}
+.cycle-date-input:focus { border-color: var(--accent); }
+.cycle-log-btn {
+    background: #f472b6; color: #3a0b23; border: 0; border-radius: 0;
+    padding: 9px 16px; font-weight: 700; cursor: pointer;
+}
+.cycle-log-btn:disabled { opacity: .55; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cyc-marker { animation: none; }
+    .cyc-arc { transition: none; }
+}
+
+/* ---------- Workout progression card ---------- */
+.prog-card.loading { opacity: .6; pointer-events: none; }
+.prog-exercise {
+    width: 100%; margin: 2px 0 4px; background: var(--panel-2); color: var(--text);
+    border: 1px solid transparent; border-radius: 0; padding: 8px 10px; font: inherit; outline: none;
+}
+.prog-exercise:focus { border-color: var(--accent); }
+.prog-shared { font-size: 12px; color: var(--accent); margin: -2px 0 4px; }
+.prog-summary {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0 2px;
+}
+.prog-summary .prog-metric { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.prog-summary .prog-best-val { font-size: 20px; font-weight: 700; color: var(--accent); }
+.prog-summary .prog-sessions { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+.prog-chart { margin: 6px 0 2px; }
+.prog-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.prog-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; }
+.prog-ylab, .prog-xlab { fill: var(--muted); font-size: 9px; }
+.prog-area { fill: var(--accent); opacity: .12; }
+.prog-line {
+    fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1200; stroke-dashoffset: 0; animation: prog-draw .9s ease-out;
+}
+.prog-dot { fill: var(--accent); transition: transform .1s ease; }
+.prog-dot.real { fill: #facc15; }        /* tested (1-rep) max — gold diamond */
+.prog-dot.last { stroke: #fff; stroke-width: 1.6; }
+.prog-dot.sel { stroke: #fff; stroke-width: 2.4; }
+.prog-hit { fill: transparent; cursor: pointer; }
+.prog-last { fill: var(--accent); font-size: 11px; font-weight: 700; }
+
+/* Tap-to-inspect readout under the chart. */
+.prog-readout {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;
+    margin-top: 6px; padding: 7px 10px; background: var(--panel-2);
+    border: 1px solid transparent; border-radius: 0; min-height: 18px;
+}
+.prog-ro-date { font-size: 12px; color: var(--muted); }
+.prog-ro-val { font-size: 16px; font-weight: 700; }
+.prog-ro-detail { font-size: 12.5px; color: var(--muted); }
+.prog-ro-tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 0; margin-left: auto; }
+.prog-ro-tag.real { color: #3a2f04; background: #facc15; }
+.prog-ro-tag.est { color: var(--accent-ink); background: var(--accent); }
+.prog-legend { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.prog-legend .prog-leg { font-size: 12px; line-height: 1; }
+.prog-legend .prog-leg.real { color: #facc15; margin-left: 2px; }
+.prog-legend .prog-leg.est { color: var(--accent); margin-left: 10px; }
+@keyframes prog-draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }
+
+.prog-empty, .prog-hint { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.prog-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.prog-seg { display: inline-flex; background: var(--panel-2); border: 1px solid transparent; border-radius: 0; overflow: hidden; }
+.prog-seg-btn {
+    background: transparent; color: var(--muted); border: 0; padding: 7px 12px;
+    font: inherit; font-size: 12.5px; cursor: pointer; border-left: 1px solid var(--border);
+}
+.prog-seg-btn:first-child { border-left: 0; }
+.prog-seg-btn.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+    .prog-line { animation: none; }
+}
+
+/* ---------- Work-hours bar chart card ---------- */
+.wch-card.loading { opacity: .6; pointer-events: none; }
+.wch-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 2px; }
+.wch-summary .wch-total { font-size: 24px; font-weight: 700; }
+.wch-summary .wch-avg { font-size: 12.5px; color: var(--muted); }
+.wch-summary .wch-range { font-size: 12px; color: var(--muted); margin-left: auto; }
+.wch-chart { margin: 6px 0 2px; }
+.wch-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.wch-grid { stroke: var(--border); stroke-width: 1; }
+.wch-grid.base { stroke: var(--border-strong); }
+.wch-ylab, .wch-xlab { fill: var(--muted); font-size: 9px; }
+.wch-bar { fill: var(--accent); transition: fill .1s ease; }
+.wch-bar.ongoing { fill: var(--ok); }
+.wch-bar.sel { stroke: #fff; stroke-width: 1.6; }
+.wch-hit { fill: transparent; cursor: pointer; }
+

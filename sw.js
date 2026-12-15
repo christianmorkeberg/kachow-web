@@ -11,7 +11,7 @@ const CACHE = 'kachow-static-v3';
 const PENDING_CACHE = 'kachow-pending';
 const PENDING_KEY = '/__pending-open';
 const ASSETS = [
-    '/assets/styles.css',
+    '/app-style.php',
     '/app-script.php',
     '/assets/power-chart.js',
     '/assets/workout-timer.js',

@@ -1,0 +1,204 @@
+/* ---------- App ---------- */
+.app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: var(--maxw);
+    margin: 0 auto;
+}
+/* Holds messages + card panel + composer. Mobile: a flex column (card panel folds
+   between the stream and the composer — the original behaviour). Desktop: a grid,
+   see the min-width block below. */
+.workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    border-bottom: 1px solid var(--line);
+    background: var(--topbar-bg);
+    backdrop-filter: blur(6px);
+    /* Lift the whole bar (and its dropdown, which overflows below it) above the
+       message stream + card panel, which are later siblings. Stays below the
+       full-screen modals/toasts (z-index 50–100). */
+    position: relative;
+    z-index: 45;
+}
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.who { font-size: 13px; display: inline-flex; align-items: center; }
+.who-full { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-initial {
+    display: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--text);
+}
+.link { color: var(--accent); text-decoration: none; font-size: 14px; }
+.logout .icon { display: none; font-size: 18px; }
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 0;
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+}
+.badge.ok { color: var(--ok); border-color: var(--line); }
+
+.banner {
+    margin: 10px 16px 0;
+    padding: 10px 12px;
+    border-radius: 0;
+    font-size: 14px;
+    border: 1px solid;
+}
+.banner.ok { color: var(--ok); border-color: #1f5a44; background: #0e2a20; }
+.banner.warn { color: var(--warn); border-color: #5a4a1f; background: #2a230e; }
+.banner.info { color: var(--accent); border-color: var(--accent-line); background: #0c2536; }
+.task-alert { cursor: pointer; }
+.task-alert:hover { border-color: var(--accent); }
+
+.messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.msg {
+    max-width: 82%;
+    padding: 10px 13px;
+    border-radius: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+.msg.user {
+    align-self: flex-end;
+    background: var(--user);
+    color: var(--user-ink);
+    border-bottom-right-radius: 0;
+}
+.msg.assistant {
+    align-self: flex-start;
+    background: var(--panel-2);
+    border: 1px solid transparent;
+    border-bottom-left-radius: 0;
+}
+/* A scheduled task's run, opened from its notification: a quiet note for the stored instruction
+   (tap to read it) and the notification itself as a card-like bubble. */
+.sched-note { align-self: stretch; font-size: 12.5px; color: var(--muted); }
+.sched-note summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+.sched-note summary::-webkit-details-marker { display: none; }
+.sched-note-text { margin: 6px 0 0 22px; padding: 6px 10px; border-left: 2px solid var(--border); white-space: pre-wrap; }
+.msg.notification { align-self: flex-start; background: var(--accent-soft); border: 1px solid var(--accent-line);
+    border-bottom-left-radius: 0; }
+.notif-title { display: flex; align-items: center; gap: 7px; font-weight: 600; margin-bottom: 3px; }
+.notif-title .ic { color: var(--accent); }
+.notif-body { white-space: pre-wrap; }
+/* Tap a message to reveal its timestamp (also available as a hover title on desktop) —
+   collapsed by default so it adds no visible space until opened. */
+.msg-time-tag {
+    display: block;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
+    transition: max-height .15s ease, opacity .15s ease, margin-top .15s ease;
+}
+.msg.user .msg-time-tag { color: rgba(255,255,255,.75); text-align: right; }
+.msg.msg-time-open .msg-time-tag { max-height: 16px; opacity: 1; margin-top: 4px; }
+/* Assistant avatar + bubble sit in a row; the row is the flex item. */
+.row.assistant {
+    align-self: flex-start;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 90%;
+}
+.row.assistant .msg.assistant { align-self: auto; max-width: 100%; }
+.avatar {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;      /* show the whole bird; it's transparent, no crop */
+    flex: 0 0 auto;
+    margin-top: -2px;
+}
+.msg.error { align-self: flex-start; background: var(--panel); border: 1px solid transparent; border-left: 3px solid var(--error); color: var(--text); }
+/* the bubble that says the AI credits are used up: it flashes a few times so it cannot be missed */
+.msg.error.flash { animation: msg-flash 1s ease-in-out 4; }
+@keyframes msg-flash { 0%, 100% { background: var(--panel); color: var(--text); } 50% { background: var(--fill-error); color: var(--accent-ink); } }
+@media (prefers-reduced-motion: reduce) { .msg.error.flash { animation: none; background: var(--fill-error); color: var(--accent-ink); } }
+.msg.typing,
+.row.typing .msg { color: var(--muted); font-style: italic; }
+.empty { margin: auto; color: var(--muted); text-align: center; padding: 0 12px; }
+.empty-hint { margin-bottom: 4px; }
+.empty-cards { display: none; }
+.start-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; box-sizing: border-box; min-height: 72px; padding: 11px 12px; text-align: left; font-size: 13.5px; font-weight: 600; color: var(--text); background: var(--panel-2); border: 1px solid transparent; border-radius: 0; cursor: pointer; }
+.start-tile:active { background: var(--accent-soft); border-color: var(--accent-line); }
+.start-tile .ic-lead { width: 20px; height: 20px; color: var(--accent); }
+@media (max-width: 1023px) { .empty-cards:not(:empty) { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 12px 0 14px; } }
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 18px;
+    max-width: 540px;
+}
+.chip {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 0;
+    padding: 7px 13px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color .15s ease, color .15s ease;
+}
+.chip:hover { border-color: var(--border-strong); color: var(--text); }
+/* "Pick up where you left off" pill — distinct accent so it reads as resume, not a prompt. */
+.chip-resume { border-color: var(--accent-line); color: var(--accent); font-weight: 600; }
+.chip-resume:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+/* Quick-reply chips under the latest assistant message (from [[suggest: …]]). */
+.suggestions {
+    align-self: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: -4px;
+    padding-left: 48px;   /* align under the assistant bubble, past the avatar */
+    max-width: 92%;
+}
+.suggestion-chip { border-color: var(--accent-line); color: var(--accent); }
+.suggestion-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+

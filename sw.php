@@ -15,10 +15,10 @@ header('Content-Type: application/javascript; charset=utf-8');
 header('Service-Worker-Allowed: /');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 
-require __DIR__ . '/app-script.php';
+require __DIR__ . '/bundles.php';
 
-$version = appScriptVersion();
-foreach (['assets/styles.css', 'assets/power-chart.js', 'assets/workout-timer.js', 'assets/icons.js', 'sw.js'] as $file) {
+$version = max(bundleVersion('script'), bundleVersion('style'));
+foreach (['assets/power-chart.js', 'assets/workout-timer.js', 'assets/icons.js', 'sw.js'] as $file) {
     $mtime = @filemtime(__DIR__ . '/' . $file);
     if ($mtime !== false && $mtime > $version) {
         $version = $mtime;

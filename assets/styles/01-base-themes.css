@@ -1,0 +1,136 @@
+/* ============================================================================
+   Design tokens. The default :root is the "Aurora" look (the original dark blue).
+   Alternate looks below override these tokens via [data-theme]; the app sets the
+   attribute on <html> (see app.js applyTheme). Only tokens change per theme —
+   every rule references them, so the whole UI reskins. Semantic data colours
+   (cycle seasons, gold PRs, status) and admin-only diagnostics stay fixed.
+   ============================================================================ */
+:root {
+    /* Surfaces — the kiosk palette: calm charcoal, flat washes instead of bright panels */
+    --bg: #15181d;
+    --panel: #1a1e24;
+    --panel-2: #20252c;
+    --topbar-bg: rgba(21, 24, 29, .92);
+    /* Text */
+    --text: #e8ebf0;
+    --text-strong: #ffffff;
+    --muted: #8b94a3;
+    /* Lines & borders: hairlines, not outlines */
+    --border: rgba(255, 255, 255, .11);
+    --border-strong: rgba(255, 255, 255, .2);
+    --line: rgba(255, 255, 255, .07);
+    /* Accent: pastel sky, dark ink on top of it */
+    --accent: #93c8f4;
+    /* categorical series palette (stacked/multi-series charts); series-1 follows the accent */
+    --series-1: var(--accent); --series-2: #f6dc8c; --series-3: #8fdcb9;
+    --series-4: #c4b4f2; --series-5: #f3a6bb; --series-6: #8b94a3;
+    --accent-ink: #1d2128;
+    --accent-soft: rgba(147, 200, 244, .12);
+    --accent-line: rgba(147, 200, 244, .34);
+    /* Other */
+    --user: #93c8f4;
+    --user-ink: #1d2128;
+    --error: #f3a6bb;
+    --ok: #8fdcb9;
+    --warn: #f6dc8c;
+    /* fills for bars / swatches (pastel everywhere; --ok / --warn / --error above are also used as text, so the light looks make those deeper) */
+    --fill-ok: #8fdcb9; --fill-warn: #f6dc8c; --fill-error: #f3a6bb; --fill-accent: #93c8f4;
+    /* Shape: sharp corners everywhere (see also the flat look in kiosk.css) */
+    --radius: 0;
+    --radius-md: 0;
+    --radius-sm: 0;
+    --maxw: 820px;
+}
+
+/* Noir — dark monochrome with a warm amber accent. Crisper corners. */
+:root[data-theme="noir"] {
+    --bg: #141414; --panel: #1c1c1c; --panel-2: #242424; --topbar-bg: rgba(20, 20, 20, .9);
+    --text: #eaeaea; --text-strong: #ffffff; --muted: #9a9a9a;
+    --border: #333333; --border-strong: #4a4a4a; --line: #2a2a2a;
+    --accent: #f6dc8c; --accent-ink: #2a1c06; --accent-soft: rgba(246, 220, 140, .14); --accent-line: rgba(246, 220, 140, .34);
+    --user: #3a3a3a; --user-ink: #fff;
+    --radius: 0; --radius-md: 0; --radius-sm: 0;
+}
+
+/* Paper — clean monochrome light with a blue accent. */
+:root[data-theme="paper"] {
+    --bg: #f7f5f0; --panel: #f1efea; --panel-2: #eae8e2; --topbar-bg: rgba(247, 245, 240, .92);
+    --text: #2a2e35; --text-strong: #000000; --muted: #767d89;
+    --border: rgba(30, 35, 45, .13); --border-strong: rgba(30, 35, 45, .22); --line: rgba(30, 35, 45, .08);
+    --accent: #4a97d8; --accent-ink: #0f2a44; --accent-soft: rgba(74, 151, 216, .12); --accent-line: rgba(74, 151, 216, .36);
+    --user: #a9d3f6; --user-ink: #1d2128;
+    --error: #cc3f6a; --ok: #2d936a; --warn: #a97a0c;
+    --series-2: #e0b23a; --series-3: #5fc79a; --series-4: #9a86e0; --series-5: #e57b9a; --series-6: #767d89;
+    --radius: 0; --radius-md: 0; --radius-sm: 0;
+    --fill-ok: #a6e3c6; --fill-warn: #f8e3a0; --fill-error: #f5b7c8; --fill-accent: #a9d3f6;
+}
+
+/* Lavender — soft, airy violet. Gentle rounded corners. */
+:root[data-theme="lavender"] {
+    --bg: #f3f0fb; --panel: #faf8ff; --panel-2: #ebe5fa; --topbar-bg: rgba(243, 240, 251, .92);
+    --text: #2e2545; --text-strong: #1a1330; --muted: #8579a8;
+    --border: #ddd3f2; --border-strong: #c4b4e8; --line: #e7def7;
+    --accent: #8b5cf6; --accent-ink: #ffffff; --accent-soft: rgba(139, 92, 246, .12); --accent-line: #d3c2f2;
+    --user: #8b5cf6;
+    --user-ink: #fff; --error: #cc3f6a; --ok: #2d936a; --warn: #a97a0c;
+    --radius: 0; --radius-md: 0; --radius-sm: 0;
+    --fill-ok: #a6e3c6; --fill-warn: #f8e3a0; --fill-error: #f5b7c8; --fill-accent: #a9d3f6;
+}
+
+/* Blush — soft pink, light and gentle. Rounded corners. */
+:root[data-theme="blush"] {
+    --bg: #fdf2f6; --panel: #fffafc; --panel-2: #fbe6ef; --topbar-bg: rgba(253, 242, 246, .92);
+    --text: #3d2233; --text-strong: #2a0f20; --muted: #a67c92;
+    --border: #f3d6e3; --border-strong: #e6b3cc; --line: #f7e3ec;
+    --accent: #ec4899; --accent-ink: #ffffff; --accent-soft: rgba(236, 72, 153, .12); --accent-line: #f3c2da;
+    --user: #ec4899;
+    --user-ink: #fff; --error: #cc3f6a; --ok: #2d936a; --warn: #a97a0c;
+    --radius: 0; --radius-md: 0; --radius-sm: 0;
+    --fill-ok: #a6e3c6; --fill-warn: #f8e3a0; --fill-error: #f5b7c8; --fill-accent: #a9d3f6;
+}
+
+/* Disco — neon on deep purple, cranked up. Big playful corners. */
+:root[data-theme="disco"] {
+    --bg: #0d0221; --panel: #1a0938; --panel-2: #2a0e52; --topbar-bg: rgba(13, 2, 33, .9);
+    --text: #ffe9ff; --text-strong: #ffffff; --muted: #c39bd3;
+    --border: #5a2a8c; --border-strong: #8e44ad; --line: #3a1466;
+    --accent: #ff2d95; --accent-ink: #2a0016; --accent-soft: rgba(255, 45, 149, .18); --accent-line: #a01e63;
+    --user: #c026d3;
+    --user-ink: #fff;
+    --radius: 0; --radius-md: 0; --radius-sm: 0;
+}
+
+* { box-sizing: border-box; }
+
+/* Dark, thin scrollbars to match the theme (default Windows ones are light/chunky). */
+* {
+    scrollbar-width: thin;                       /* Firefox */
+    scrollbar-color: var(--border-strong) transparent;   /* Firefox: thumb, track */
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 0;
+    border: 2px solid transparent;               /* inset the thumb a touch */
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.brand { font-weight: 700; letter-spacing: .2px; }
+.muted { color: var(--muted); }
+.error { color: var(--error); margin: 0 0 4px; }
+

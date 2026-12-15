@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/bootstrap.php';
+require __DIR__ . '/bundles.php';
 
 use App\Auth\KioskAccess;
 
@@ -67,7 +68,7 @@ function asset(string $path): string
     <title>Kachow Kiosk</title>
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/icon-192.png">
-    <link rel="stylesheet" href="<?= asset('styles.css') ?>">
+    <link rel="stylesheet" href="<?= bundleUrl('style') ?>">
     <link rel="stylesheet" href="<?= asset('kiosk.css') ?>">
 </head>
 <body class="kiosk-on">

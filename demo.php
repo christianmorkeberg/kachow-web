@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 /**
- * "Kachow in action" for the recruiter page: the REAL app script (assets/app/) and styles.css render one real card, with fictional data from assets/demo-live.js standing in for
+ * "Kachow in action" for the recruiter page: the REAL app script (assets/app/) and stylesheet (assets/styles/) render one real card, with fictional data from assets/demo-live.js standing in for
  * every /api/ call. No session, no database, nothing of anyone's data. Shown in an iframe by meet.js: /demo.php?card=home|routines|mileage|shopping|books
  */
 
-require __DIR__ . '/app-script.php';
+require __DIR__ . '/bundles.php';
 
 $cards = ['home', 'routines', 'mileage', 'shopping', 'books'];
 $card  = in_array($_GET['card'] ?? '', $cards, true) ? (string) $_GET['card'] : 'home';
@@ -23,7 +23,7 @@ header('Cache-Control: no-cache');
 
 // The app looks up ~65 elements of the full app shell by id; the ones this page does not draw get a hidden stand-in, so the real script starts unchanged.
 $have = ['messages', 'workspace', 'cardPanel', 'cardPanelHead', 'cardPanelTitle', 'cardPanelSub', 'cardPanelRefresh', 'cardPanelExpand', 'cardPanelToggle', 'cardPanelClose', 'cardPanelBody', 'cardRail', 'composer', 'input', 'send'];
-preg_match_all("/getElementById\\('([A-Za-z0-9_-]+)'\\)/", appScript(), $m);
+preg_match_all("/getElementById\\('([A-Za-z0-9_-]+)'\\)/", bundle('script'), $m);
 $stubs = array_values(array_diff(array_unique($m[1]), $have));
 ?>
 <!DOCTYPE html>
@@ -33,7 +33,7 @@ $stubs = array_values(array_diff(array_unique($m[1]), $have));
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>Kachow demo</title>
-    <link rel="stylesheet" href="<?= asset('styles.css') ?>">
+    <link rel="stylesheet" href="<?= bundleUrl('style') ?>">
     <style>
         html, body { height: auto; min-height: 0; overflow: visible; background: transparent; }
         .app, .workspace { display: block; height: auto; min-height: 0; }
@@ -60,7 +60,7 @@ $stubs = array_values(array_diff(array_unique($m[1]), $have));
     <script src="<?= asset('icons.js') ?>"></script>
     <script src="<?= asset('power-chart.js') ?>"></script>
     <script src="<?= asset('workout-timer.js') ?>"></script>
-    <script src="/app-script.php?v=<?= appScriptVersion() ?>"></script>
+    <script src="<?= bundleUrl('script') ?>"></script>
     <script>
         window.addEventListener('load', function () {
             var card = window.KACHOW_DEMO_CARDS[<?= json_encode($card) ?>];

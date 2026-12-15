@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/bootstrap.php';
+require __DIR__ . '/bundles.php';
 
 use App\Auth\Session;
 use App\Data\Invites;
@@ -66,7 +67,7 @@ if ($invite !== null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="theme-color" content="#0f172a">
     <title>Create your Kachow account</title>
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/styles.css">
+    <link rel="stylesheet" href="<?= bundleUrl('style') ?>">
 </head>
 <body>
     <main class="auth">
