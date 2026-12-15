@@ -10,13 +10,13 @@ architecture, features and screenshots.
 
 - **`index.php`** — the app shell (chat UI, top-bar menu, installable PWA).
 - **`assets/app/*.js`** — the front-end, in parts by area (served as one script by
-  `app-script.php`): the chat loop, and the interactive **cards**
+  `app-script.php`; see `bundles.php`): the chat loop, and the interactive **cards**
   (workout checklist, editable receipt, animated weather, menstrual-cycle ring, email
   reader, and hand-rolled inline-SVG charts — workout progression and work-hours — with
   tap-to-inspect points) rendered from the typed payloads the assistant returns. Cards
   live in a **foldable panel** above the composer that updates in place and swaps by
   topic, so the transcript stays a clean running log.
-- **`assets/styles.css`** — a single hand-written stylesheet (dark theme, animations,
+- **`assets/styles/*.css`** — one hand-written stylesheet in parts, served whole by `app-style.php` (themes, animations,
   `prefers-reduced-motion` aware).
 - **`api/*.php`** — small authenticated JSON endpoints (`chat.php`, `photo.php` — read &
   act on an uploaded photo, `receipt.php`, `cycle.php`, OAuth callbacks, …). Each boots
