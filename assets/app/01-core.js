@@ -188,7 +188,7 @@
     // 2h-off hover time otherwise) — the same "TIMESTAMP renders server-local" gotcha already
     // hit once with location_points.received_at. Parsed with no 'Z', so the browser reads it
     // as wall-clock time directly — correct as long as the browser is also Europe/Copenhagen,
-    // a safe bet (Christian is the only user). Omitted for a message created live, which just
+    // a safe bet (the owner is the only user). Omitted for a message created live, which just
     // means "now" either way.
     // Plain text → DOM with http(s) URLs as tappable links (never innerHTML, so nothing in the
     // text can inject markup). Used for user/notification/plain bubbles.
