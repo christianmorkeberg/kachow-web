@@ -13,38 +13,18 @@ declare(strict_types=1);
  * Files live outside the webroot (ReceiptStorage); only listed document types are accepted (PDF, images, CSV, Excel, Word, text).
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\EntryAttachments;
 use App\Data\Income;
 use App\Data\Receipts;
-use App\Data\RememberTokens;
 use App\Data\Users;
 use App\Receipts\ReceiptStorage;
 
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    header('Content-Type: application/json');
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
-if (!$session->isLoggedIn()) {
-    out(401, ['error' => 'Not authenticated.']);
-}
-$userId = (int) $session->userId();
+$userId  = $session->resume() ?? out(401, ['error' => 'Not authenticated.']);
 session_write_close();
 
 $att     = new EntryAttachments();

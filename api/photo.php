@@ -20,40 +20,16 @@ require __DIR__ . '/../bootstrap.php';
 
 use App\Assistant\AssistantLoop;
 use App\Assistant\GeminiClient;
-use App\Auth\GoogleOAuth;
-use App\Auth\RememberMe;
 use App\Auth\Session;
-use App\Data\ApiTokens;
-use App\Data\BookkeepingAudit;
-use App\Data\Calendar;
-use App\Data\Connections;
 use App\Data\Conversations;
-use App\Data\CycleTracker;
-use App\Data\DevIdeas;
-use App\Data\Income;
-use App\Data\Invites;
 use App\Data\Memories;
-use App\Data\OwnerDraws;
-use App\Data\Receipts;
-use App\Data\RememberTokens;
-use App\Data\ShoppingLists;
 use App\Data\UserInstructions;
 use App\Data\Users;
 use App\Data\UserSettings;
-use App\Data\Vinyls;
-use App\Data\Wishlist;
-use App\Data\WorkEvents;
-use App\Data\WorkLog;
-use App\Data\WorkoutPlans;
-use App\Data\Workouts;
-use App\Email\EmailService;
-use App\Mail\NativeMailer;
-use App\Music\Discogs;
 use App\Receipts\ReceiptStorage;
 use App\Support\Markdown;
 use App\Support\TurnProgress;
-use App\Tools\ToolRegistry;
-use App\Weather\Dmi;
+use App\Tools\RegistryFactory;
 
 header('Content-Type: application/json');
 
@@ -73,13 +49,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
+$session->resume();
 if (!$session->isLoggedIn()) {
     respond(401, ['error' => 'Not authenticated.']);
 }
@@ -121,38 +91,9 @@ try {
         $conversationId = $conversations->start($userId);
     }
 
-    $oauth        = GoogleOAuth::fromEnv($users);
     $instructions = new UserInstructions();
     $memories     = new Memories();
-    $workouts     = new Workouts();
-    $registry     = ToolRegistry::createStandard(
-        $workouts,
-        new Wishlist(),
-        new Calendar($oauth),
-        $instructions,
-        $users,
-        new Invites(),
-        NativeMailer::fromEnv(),
-        new Connections(),
-        new Vinyls(),
-        $memories,
-        new ShoppingLists(),
-        Dmi::fromEnv(),
-        new WorkoutPlans(null, $workouts),
-        new WorkEvents(),
-        new WorkLog(),
-        new ApiTokens(),
-        new DevIdeas(),
-        new Receipts(),
-        new ReceiptStorage(),
-        EmailService::fromEnv(),
-        new CycleTracker(),
-        new UserSettings(),
-        new Income(),
-        new OwnerDraws(),
-        new BookkeepingAudit(),
-        Discogs::fromEnv()
-    );
+    $registry     = RegistryFactory::standard($users, $memories, $instructions);
     $gemini = GeminiClient::fromEnv(null, 'photo');
     $loop   = new AssistantLoop($gemini, $registry, $conversations, $instructions, $memories, new UserSettings());
 

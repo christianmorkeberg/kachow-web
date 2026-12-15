@@ -9,37 +9,18 @@ declare(strict_types=1);
  *   GET ?view=day|3day|week|month&date=YYYY-MM-DD     → { ok, card }   that view anchored at the date (default today)
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
 use App\Auth\GoogleOAuth;
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\Calendar;
-use App\Data\RememberTokens;
 use App\Data\Users;
 
 header('Content-Type: application/json');
 
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
-if (!$session->isLoggedIn()) {
-    out(401, ['error' => 'Not authenticated.']);
-}
-$userId = (int) $session->userId();
+$userId  = $session->resume() ?? out(401, ['error' => 'Not authenticated.']);
 
 $view = (string) ($_GET['view'] ?? '');
 $date = (string) ($_GET['date'] ?? '');

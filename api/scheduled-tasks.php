@@ -18,9 +18,8 @@ declare(strict_types=1);
  *   POST { system_task:string, action:… }         → { ok, card }   (developer only)
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\AgentCommands;
 use App\Data\ApiTokens;
@@ -28,7 +27,6 @@ use App\Data\Connections;
 use App\Data\Conversations;
 use App\Data\HomeDevices;
 use App\Data\Places;
-use App\Data\RememberTokens;
 use App\Data\Routines;
 use App\Support\BackgroundRun;
 use App\Data\ScheduledTasks;
@@ -44,22 +42,9 @@ use App\Tools\UpdateRoutine;
 
 header('Content-Type: application/json');
 
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
+$session->resume();
 if (!$session->isLoggedIn()) {
     out(401, ['error' => 'Not authenticated.']);
 }

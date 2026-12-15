@@ -39,15 +39,7 @@ if (!headers_sent()) {
 
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-
-// Remember-me auto-login.
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
+$session->resume();
 
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(16));

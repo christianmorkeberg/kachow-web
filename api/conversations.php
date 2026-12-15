@@ -14,41 +14,22 @@ declare(strict_types=1);
  * All operations are scoped to the logged-in user.
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
 use App\Assistant\ConversationTitler;
 use App\Assistant\GeminiClient;
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\Conversations;
 use App\Data\NotificationHistory;
-use App\Data\RememberTokens;
 use App\Data\ScheduledTasks;
 use App\Data\Users;
 use App\Support\Markdown;
 
 header('Content-Type: application/json');
 
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
-if (!$session->isLoggedIn()) {
-    out(401, ['error' => 'Not authenticated.']);
-}
-$userId = (int) $session->userId();
+$userId  = $session->resume() ?? out(401, ['error' => 'Not authenticated.']);
 
 $conversations = new Conversations();
 

@@ -13,7 +13,7 @@ declare(strict_types=1);
  *   POST ?a=language { language: en|da }                     → { ok }
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
 use App\Auth\KioskAccess;
 use App\Data\Conversations;
@@ -31,13 +31,6 @@ use App\Voice\VoiceToolRunner;
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
-    exit;
-}
 
 /** The kinds the browser may log (tool calls are logged here, the start by ?a=token). */
 const CLIENT_KINDS = ['setup_complete', 'first_audio', 'interrupted', 'cancelled', 'goaway', 'resume', 'idle_close', 'limit_close', 'session_end', 'client_error', 'stop_word'];

@@ -13,10 +13,8 @@ declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\FeedbackReports;
-use App\Data\RememberTokens;
 use App\Data\Users;
 
 function fail(int $code, string $msg): never
@@ -29,13 +27,7 @@ function fail(int $code, string $msg): never
 
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $remembered = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($remembered !== null) {
-        $session->establish($remembered);
-    }
-}
+$session->resume();
 if (!$session->isLoggedIn()) {
     fail(401, 'Not authenticated.');
 }

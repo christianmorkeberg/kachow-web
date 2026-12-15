@@ -16,22 +16,13 @@ require __DIR__ . '/../bootstrap.php';
 
 use App\Auth\GmailConnect;
 use App\Auth\GoogleOAuth;
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\EmailAccounts;
-use App\Data\RememberTokens;
 use App\Data\Users;
 
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
+$session->resume();
 
 function back(string $key, string $status): never
 {

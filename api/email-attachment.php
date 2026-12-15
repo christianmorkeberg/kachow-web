@@ -11,9 +11,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
-use App\Data\RememberTokens;
 use App\Data\Users;
 use App\Email\EmailService;
 
@@ -27,13 +25,7 @@ function fail(int $status, string $message): never
 
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
+$session->resume();
 if (!$session->isLoggedIn()) {
     fail(401, 'Not authenticated.');
 }

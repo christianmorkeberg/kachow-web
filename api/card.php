@@ -10,9 +10,8 @@ declare(strict_types=1);
  *   GET ?for=cycle | work_hours | work_week | work_log | feedback | power_prices | plug_power | plug_stats | plug_profile | weather | training_program  → { card }
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\CycleTracker;
 use App\Data\FeedbackReports;
@@ -20,7 +19,6 @@ use App\Data\Income;
 use App\Data\Moms;
 use App\Data\NotificationHistory;
 use App\Data\Receipts;
-use App\Data\RememberTokens;
 use App\Data\Reminders;
 use App\Data\Users;
 use App\Data\WorkEvents;
@@ -29,26 +27,9 @@ use App\Tools\ListFeedback;
 
 header('Content-Type: application/json');
 
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
-if (!$session->isLoggedIn()) {
-    out(401, ['error' => 'Not authenticated.']);
-}
-$userId = (int) $session->userId();
+$userId  = $session->resume() ?? out(401, ['error' => 'Not authenticated.']);
 
 $for = isset($_GET['for']) ? (string) $_GET['for'] : '';
 

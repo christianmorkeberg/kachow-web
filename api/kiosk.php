@@ -12,7 +12,7 @@ declare(strict_types=1);
  *   POST { action:'light'|'group'|'thermostat', … }  → as api/home.php (Home\HomeEndpoint does the work for both)
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
 use App\Auth\KioskAccess;
 use App\Energy\PowerPrices;
@@ -21,13 +21,6 @@ use App\Tools\GetPowerPrices;
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
-    exit;
-}
 
 $who = KioskAccess::resolve();
 if ($who === null) {

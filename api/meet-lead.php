@@ -8,7 +8,7 @@ declare(strict_types=1);
  *   POST {token, name, contact, message, website}   website = a honeypot that must stay empty
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
 use App\Recruiter\LeadDelivery;
 use App\Recruiter\RecruiterLinks;
@@ -16,13 +16,6 @@ use App\Recruiter\RecruiterLinks;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
-
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_UNICODE);
-    exit;
-}
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     out(405, ['ok' => false]);

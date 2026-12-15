@@ -10,7 +10,7 @@ declare(strict_types=1);
  * The model has three tools and no access to anything else (App\Recruiter\RecruiterChat).
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
 use App\Assistant\GeminiClient;
 use App\Data\Users;
@@ -22,13 +22,6 @@ use App\Recruiter\RecruiterLinks;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex');
-
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_UNICODE);
-    exit;
-}
 
 try {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';

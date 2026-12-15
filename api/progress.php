@@ -11,7 +11,7 @@ declare(strict_types=1);
  *   GET ?turn=<hex id> → { phase, steps: [{tool, status}] } | { phase: null }
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
 use App\Auth\Session;
 use App\Data\Users;
@@ -19,13 +19,6 @@ use App\Support\TurnProgress;
 
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
 
 $session = new Session(new Users());
 $session->boot();

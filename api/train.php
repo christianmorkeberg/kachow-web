@@ -16,13 +16,11 @@ declare(strict_types=1);
  * The person logged in may log for the other one only through the sharing they already have (the other must have shared "workouts" with them).
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\Connections;
 use App\Data\ExerciseAliases;
-use App\Data\RememberTokens;
 use App\Data\TrainingPrograms;
 use App\Data\Users;
 use App\Data\Workouts;
@@ -31,26 +29,9 @@ use App\Training\TrainSession;
 
 header('Content-Type: application/json');
 
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
-    exit;
-}
-
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
-if (!$session->isLoggedIn()) {
-    out(401, ['error' => 'Not authenticated.']);
-}
-$userId = (int) $session->userId();
+$userId  = $session->resume() ?? out(401, ['error' => 'Not authenticated.']);
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_write_close();   // sets are ticked quickly, one request after the other
 }

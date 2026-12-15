@@ -12,13 +12,11 @@ declare(strict_types=1);
  *   → { token, ws_url, setup, session_id, conversation_id, remaining_seconds, idle_seconds, tool_mode }
  */
 
-require __DIR__ . '/../bootstrap.php';
+require __DIR__ . '/_common.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\Conversations;
 use App\Data\Memories;
-use App\Data\RememberTokens;
 use App\Data\UserInstructions;
 use App\Data\Users;
 use App\Data\UserSettings;
@@ -29,26 +27,9 @@ use App\Voice\VoiceSession;
 
 header('Content-Type: application/json');
 
-function out(int $status, array $body): never
-{
-    http_response_code($status);
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
-if (!$session->isLoggedIn()) {
-    out(401, ['error' => 'Not authenticated.']);
-}
-$userId = (int) $session->userId();
+$userId  = $session->resume() ?? out(401, ['error' => 'Not authenticated.']);
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     out(405, ['error' => 'POST only.']);
 }

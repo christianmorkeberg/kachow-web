@@ -12,24 +12,15 @@ declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
-use App\Auth\RememberMe;
 use App\Auth\Session;
 use App\Data\QuickActions;
-use App\Data\RememberTokens;
 use App\Data\Users;
 
 header('Content-Type: application/json');
 
 $users   = new Users();
 $session = new Session($users);
-$session->boot();
-
-if (!$session->isLoggedIn()) {
-    $rememberedId = (new RememberMe(new RememberTokens()))->loginFromCookie();
-    if ($rememberedId !== null) {
-        $session->establish($rememberedId);
-    }
-}
+$session->resume();
 
 if (!$session->isLoggedIn()) {
     http_response_code(401);
