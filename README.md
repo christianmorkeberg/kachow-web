@@ -9,7 +9,8 @@ architecture, features and screenshots.
 ## What's in here
 
 - **`index.php`** — the app shell (chat UI, top-bar menu, installable PWA).
-- **`assets/app.js`** — the front-end: the chat loop, and the interactive **cards**
+- **`assets/app/*.js`** — the front-end, in parts by area (served as one script by
+  `app-script.php`): the chat loop, and the interactive **cards**
   (workout checklist, editable receipt, animated weather, menstrual-cycle ring, email
   reader, and hand-rolled inline-SVG charts — workout progression and work-hours — with
   tap-to-inspect points) rendered from the typed payloads the assistant returns. Cards
@@ -19,7 +20,8 @@ architecture, features and screenshots.
   `prefers-reduced-motion` aware).
 - **`api/*.php`** — small authenticated JSON endpoints (`chat.php`, `photo.php` — read &
   act on an uploaded photo, `receipt.php`, `cycle.php`, OAuth callbacks, …). Each boots
-  the app, checks the session, and calls into `kachow-app`.
+  the app through `api/_common.php` (which also gives `out()`, the JSON answer), signs in
+  with `Session::resume()`, and calls into `kachow-app`.
 - **`error.php`** — playful, racing-themed animated HTTP error pages.
 
 ## How it fits together

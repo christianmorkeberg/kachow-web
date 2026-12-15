@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/bootstrap.php';
+require __DIR__ . '/app-script.php';
 
 use App\Auth\GmailConnect;
 use App\Auth\GoogleOAuth;
@@ -470,7 +471,7 @@ $displayInitial = $displayName !== '' ? mb_strtoupper(mb_substr($displayName, 0,
     <script src="<?= asset('icons.js') ?>" defer></script>
     <script src="<?= asset('power-chart.js') ?>" defer></script>
     <script src="<?= asset('workout-timer.js') ?>" defer></script>
-    <script src="<?= asset('app.js') ?>" defer></script>
+    <script src="/app-script.php?v=<?= appScriptVersion() ?>" defer></script>
 <?php endif; ?>
 </body>
 </html>

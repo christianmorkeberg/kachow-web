@@ -5,14 +5,14 @@
 // for offline. Never touches /api/ (dynamic, auth-scoped) or navigations — those
 // always go straight to the network.
 
-const CACHE = 'kachow-static-v2';
+const CACHE = 'kachow-static-v3';
 // A tapped notification is also parked here, so the page can pick it up on load / when it
 // becomes visible — iOS often drops the postMessage to a suspended or discarded page.
 const PENDING_CACHE = 'kachow-pending';
 const PENDING_KEY = '/__pending-open';
 const ASSETS = [
     '/assets/styles.css',
-    '/assets/app.js',
+    '/app-script.php',
     '/assets/power-chart.js',
     '/assets/workout-timer.js',
     '/assets/icons.js',
