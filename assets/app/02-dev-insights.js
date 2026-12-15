@@ -38,6 +38,7 @@
             '    <div class="insights-title">' + icon('chart-column', 'ic-lead') + 'Insights</div>' +
             '    <div class="insights-ranges" id="insRanges"></div>' +
             '    <label class="insights-live"><input type="checkbox" id="insLive"> live</label>' +
+            '    <button type="button" class="insights-refresh" id="insExport" title="Export (Markdown)" aria-label="Export">' + icon('download') + '</button>' +
             '    <button type="button" class="insights-refresh" id="insRefresh" title="Refresh" aria-label="Refresh">' + icon('refresh-cw') + '</button>' +
             '    <button type="button" class="insights-close" id="insClose" aria-label="Close">' + icon('x') + '</button>' +
             '  </div>' +
@@ -69,6 +70,7 @@
         live.checked = insights.live;
         live.addEventListener('change', function () { insights.live = live.checked; scheduleInsights(); });
         ov.querySelector('#insRefresh').addEventListener('click', function () { loadInsights(); loadInsightsCost(); loadInsightsShadow(); });
+        ov.querySelector('#insExport').addEventListener('click', exportInsights);
         ov.querySelector('#insClose').addEventListener('click', closeInsights);
         ov.addEventListener('click', function (e) { if (e.target === ov) closeInsights(); });
 
@@ -367,6 +369,86 @@
             html += '<div class="ins-tool-clean">no errors</div>';
         }
         return html + '</div>';
+    }
+
+    // Export: everything Insights shows for the chosen range — stats, cost, the tool-targeting shadow — as one Markdown file (exact numbers), to keep
+    // or to hand to a developer / an AI session. A phone gets the share sheet; a computer downloads the file.
+    function exportInsights() {
+        var qs = insights.days ? '?days=' + insights.days : '';
+        var get = function (u) { return fetch(u + qs, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return null; }); };
+        Promise.all([get('/api/usage-stats.php'), get('/api/usage-cost.php'), get('/api/tool-shadow.php')]).then(function (res) {
+            var md = insightsMarkdown(res[0] && res[0].ok ? res[0].stats : null, res[1], res[2]);
+            var name = 'kachow-insights-' + (insights.days ? insights.days + 'd-' : 'all-') + new Date().toISOString().slice(0, 10) + '.md';
+            var file = new File([md], name, { type: 'text/markdown' });
+            var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+            if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) {
+                navigator.share({ files: [file], title: name }).catch(function () {});
+                return;
+            }
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(file);
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+            toast('Insights exported');
+        });
+    }
+    function insightsMarkdown(s, c, sh) {
+        var L = [], range = insights.days ? 'last ' + insights.days + ' days' : 'all history';
+        var row = function (cells) { L.push('| ' + cells.map(function (x) { return String(x === null || x === undefined ? '—' : x).replace(/\|/g, '/').replace(/\n/g, ' '); }).join(' | ') + ' |'); };
+        var table = function (head, rows) { if (!rows.length) return; row(head); row(head.map(function () { return '---'; })); rows.forEach(row); L.push(''); };
+        var pct = function (a, b) { return b ? (100 * a / b).toFixed(1) + ' %' : '—'; };
+        L.push('# Kachow insights — ' + range, '', 'Exported ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC.', '');
+        if (s && s.meta) {
+            var m = s.meta, lat = s.latency || {}, p = function (k) { var b = lat[k] || {}; return (b.p50 || 0) + ' / ' + (b.p95 || 0) + ' ms'; };
+            L.push('## Turns', '');
+            L.push('- ' + (m.turns || 0) + ' turns, ' + (m.first_at || '—') + ' → ' + (m.last_at || '—') + '; Gemini round-trips per turn: ' + s.gemini_calls_avg);
+            L.push('- Latency p50 / p95: total ' + p('total') + ' · Gemini ' + p('gemini') + ' · tools ' + p('tool') + ' · app/db ' + p('app'), '');
+            L.push('## Routing', '');
+            table(['route', 'turns'], (s.routing || []).map(function (r) { return [r.group, r.count]; }));
+            L.push('## Tool calls per turn', '');
+            table(['tools called', 'turns'], (s.calls_per_turn || []).map(function (x) { return [x.n, x.count]; }));
+        } else {
+            L.push('## Turns', '', '(could not load the usage stats)', '');
+        }
+        L.push('## Cost (' + range + ')', '');
+        if (c && c.totals) {
+            var t = c.totals;
+            L.push('- Calls ' + (t.calls || 0) + ' · prompt tokens ' + (t.prompt || 0) + ' · cached ' + (t.cached || 0) + ' (' + pct(t.cached || 0, t.prompt || 0) + ' of prompt) · reply ' + (t.output || 0) + ' · thinking ' + (t.thoughts || 0));
+            L.push('- Estimated cost: ' + (t.unpriced_calls && t.unpriced_calls === t.calls ? 'no prices set' : '$' + (t.cost || 0).toFixed(4)) + (t.unpriced_calls ? ' (' + t.unpriced_calls + ' calls on a model without a price)' : ''), '');
+            var costRows = function (rows) { return (rows || []).map(function (r) { return [r.key, r.calls, r.prompt, r.cached, pct(r.cached, r.prompt), r.output, r.thoughts, r.unpriced_calls === r.calls ? null : '$' + (r.cost || 0).toFixed(4)]; }); };
+            var head = ['', 'calls', 'prompt', 'cached', 'cached %', 'reply', 'thinking', 'cost'];
+            [['By purpose', 'purpose', c.by_purpose], ['By model', 'model', c.by_model], ['By day', 'day', c.by_day]].forEach(function (g) {
+                if ((g[2] || []).length) { L.push('### ' + g[0], ''); table([g[1]].concat(head.slice(1)), costRows(g[2])); }
+            });
+        } else {
+            L.push('(could not load the cost)', '');
+        }
+        L.push('## Tool targeting (shadow)', '');
+        if (sh && !sh.error && sh.ok !== false) {
+            L.push('- ' + (sh.turns || 0) + ' turns measured (' + (sh.turns_with_tools || 0) + ' used tools); the full tool list is ' + (sh.full_chars_avg || 0) + ' characters per call.', '');
+            table(['top N', 'turns that would miss a tool', 'miss rate', 'list size (chars)', 'saving'], (sh.sizes || []).map(function (x) {
+                return [x.n, x.missed_turns, x.miss_rate === null ? null : (x.miss_rate * 100).toFixed(1) + ' %', x.chars_avg, x.saving === null ? null : Math.round(x.saving * 100) + ' %'];
+            }));
+            (sh.sizes || []).forEach(function (x) {
+                var names = Object.keys(x.missed_tools || {});
+                if (names.length) L.push('- Missing at top ' + x.n + ': ' + names.map(function (n) { return n + ' ×' + x.missed_tools[n]; }).join(', '));
+            });
+            L.push('');
+        } else {
+            L.push('(' + ((sh && sh.error) || 'could not load the shadow') + ')', '');
+        }
+        if (s && (s.tools || []).length) {
+            L.push('## Tools', '');
+            table(['tool', 'calls', 'errors %', 'p50 / p95 ms', 'avg round'], s.tools.map(function (x) { return [x.name, x.count, x.err_pct, x.ms_p50 + ' / ' + x.ms_p95, x.avg_round]; }));
+        }
+        if (s && (s.errors || []).length) {
+            L.push('## Top errors', '');
+            s.errors.forEach(function (e) { L.push('- ' + e.count + '× `' + e.tool + '` ' + String(e.msg || '').replace(/\n/g, ' ')); });
+            L.push('');
+        }
+        return L.join('\n');
     }
 
     (function initInsights() {
