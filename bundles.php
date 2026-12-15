@@ -74,6 +74,10 @@ function serveBundle(string $name): never
     if (PHP_SAPI !== 'cli') {
         header('Content-Type: ' . BUNDLES[$name]['type'] . '; charset=utf-8');
         header(isset($_GET['v']) ? 'Cache-Control: public, max-age=31536000, immutable' : 'Cache-Control: no-cache');
+        // ~1 MB of text: compress it, as the web server did for the static files (gzip only when the browser asks; skipped when PHP already does).
+        if (extension_loaded('zlib') && !ini_get('zlib.output_compression')) {
+            ob_start('ob_gzhandler');
+        }
     }
     echo bundle($name);
     exit;
