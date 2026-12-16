@@ -129,8 +129,20 @@
         if (!p || (p.at && p.at === lastPendingAt)) return;
         lastPendingAt = p.at || 0;
         if (window.caches) caches.open('kachow-pending').then(function (c) { c.delete('/__pending-open'); }).catch(function () {});
-        refreshInboxCount();
+        markPushOpened(p);
         landNotification(p);
+    }
+
+    // Tapping the push itself (lock screen, banner) opens its entry in the bell: it must not stay unread there. The link may name a conversation, a card, a question …
+    // (the server marks what it points to) or only its type. The count is read again once the server has marked it.
+    function markPushOpened(p) {
+        var done = function () { refreshInboxCount(); };
+        try {
+            fetch('/api/notifications.php', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+                body: JSON.stringify({ action: 'opened', url: p.url || '', type: p.type || '' })
+            }).then(done, done);
+        } catch (e) { done(); }
     }
 
     // Where a notification lands (a tap on the push, or on its entry in the bell list):

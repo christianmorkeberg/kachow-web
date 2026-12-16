@@ -10,6 +10,7 @@ declare(strict_types=1);
  *   GET ?count=1                          → { ok, unread }                (cheap, for the badge)
  *   POST { action:'read', id }            → { ok, unread }
  *   POST { action:'read_all' }            → { ok, unread }
+ *   POST { action:'opened', url, type }   → { ok, unread }    (a tap on the push itself: the entry it opened counts as read)
  */
 
 require __DIR__ . '/_common.php';
@@ -39,6 +40,15 @@ try {
             $history->markRead($userId, (int) ($in['id'] ?? 0));
         } elseif ($action === 'read_all') {
             $history->markAllRead($userId);
+        } elseif ($action === 'opened') {
+            $url  = is_string($in['url'] ?? null) ? trim($in['url']) : '';
+            $type = is_string($in['type'] ?? null) ? trim($in['type']) : '';
+            // A link that says where it goes (a conversation, card, question …) marks every entry with it; a plain "/" only names its type: the newest of it.
+            if ($url !== '' && $url !== '/' && $url[0] === '/') {
+                $history->markReadByUrl($userId, $url);
+            } elseif ($type !== '') {
+                $history->markNewestOfType($userId, $type);
+            }
         } else {
             out(400, ['error' => 'Unknown action.']);
         }
