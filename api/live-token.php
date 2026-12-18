@@ -47,6 +47,11 @@ try {
         out(429, ['error' => 'The voice limit for today is used up (' . intdiv($limits['daily_seconds'], 60) . ' min). It resets at midnight.', 'remaining_seconds' => 0]);
     }
 
+    // The EN | DA switch asked for a session in a language right now (it saves the choice in the same request, so the new session cannot start in the old one).
+    $asked = is_array($in) ? strtolower(trim((string) ($in['language'] ?? ''))) : '';
+    if (in_array($asked, ['en', 'da'], true)) {
+        $settings->set($userId, 'voice_language', $asked);
+    }
     // The EN | DA switch's saved choice; until one is made, the browser language decides (and is saved, so it stays).
     $storedLang = (string) $settings->get($userId, 'voice_language');
     $language   = VoiceSession::resolveLanguage($storedLang, $hint);

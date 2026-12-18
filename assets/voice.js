@@ -96,8 +96,11 @@
     }
 
     var LOW_SECONDS = 120;          // the countdown appears when this little of today's voice time is left
-    var MIC_KEEP_MS = 900000;       // how long the mic stays open after a session ends, so the next one needn't ask again
+    var MIC_KEEP_MS = 15000;        // a session restarting itself (a language switch) hands its microphone on within this
     var keptStream = null, keptTimer = null;
+    // "Mic ready" (a setting of this device, on by default): after a session the microphone stays open, silenced, for as long as the app is open, so the phone does not
+    // ask for permission again on every start (it asks once per app launch, and the phone's mic indicator stays lit meanwhile). Off: released as soon as the session ends.
+    function micReadyOn() { try { return localStorage.getItem('kachow.voice.micready') !== '0'; } catch (e) { return true; } }
 
     // ---------- the dock (state, live lines, mute / end, type-to-test) ----------
     function buildDock() {
@@ -117,6 +120,7 @@
             '<button type="button" class="vd-btn vd-stop" hidden>Stop talking</button>' +
             '<button type="button" class="vd-lang" aria-label="Language" title="Voice language — tap to switch"><span data-l="en">EN</span><span data-l="da">DA</span></button>' +
             '<button type="button" class="vd-btn vd-int" aria-pressed="false" hidden title="On a speaker: speaking clearly over the assistant interrupts it (it can misfire if the volume is high). Off by default.">Interrupt: off</button>' +
+            '<button type="button" class="vd-btn vd-mic" aria-pressed="true" title="On: after a conversation the microphone stays ready while the app is open, so your phone does not ask for permission again (its microphone indicator stays lit). Off: released as soon as the conversation ends.">Mic ready: on</button>' +
             '<button type="button" class="vd-btn vd-out" title="Speaker: the microphone stays closed while the assistant talks, so it cannot hear itself. Headphones: you can interrupt by speaking.">Speaker</button>' +
             '<button type="button" class="vd-btn vd-mute" aria-pressed="false">Mute</button>' +
             '<button type="button" class="vd-btn vd-end">End</button>' +
@@ -340,10 +344,10 @@
         S.turns = (S.turns || 0) + 1;     // the server's spoken-confirmation gate counts turns
         var u = S.userBuf.trim(), a = S.modelBuf.trim();
         S.userBuf = ''; S.modelBuf = '';
-        if (u) { S.transcript.push({ role: 'user', text: u }); S.hooks.addMessage && S.hooks.addMessage(u, 'user'); if (isStopPhrase(u)) beginClosing('words'); }
+        if (u) { S.transcript.push({ role: 'user', text: u }); S.recent.push({ role: 'user', text: u }); S.hooks.addMessage && S.hooks.addMessage(u, 'user'); if (isStopPhrase(u)) beginClosing('words'); }
         // What the tools actually did (from the calls themselves, not the model's words) goes under the reply.
         if (S.actions.length) { a = (a ? a + '\n\n' : '') + S.actions.map(function (x) { return '↳ ' + x; }).join('\n'); S.actions = []; }
-        if (a) { S.transcript.push({ role: 'assistant', text: a }); S.hooks.addMessage && S.hooks.addMessage(a, 'assistant'); }
+        if (a) { S.transcript.push({ role: 'assistant', text: a }); S.recent.push({ role: 'assistant', text: a }); S.hooks.addMessage && S.hooks.addMessage(a, 'assistant'); }
         if (u || a) scheduleFlush();
         // the captions stay on the stage until the next words replace them
     }
@@ -424,7 +428,7 @@
 
     // ---------- the microphone ----------
     // Phones (iOS especially) ask for the microphone on every getUserMedia, so after a session the stream is kept
-    // (silenced) for a few minutes and handed to the next one; then it is released and the mic indicator goes off.
+    // (silenced) and handed to the next one — while the app is open ("Mic ready", the default), else for a few seconds only (a restart).
     function getMic() {
         if (keptTimer) { clearTimeout(keptTimer); keptTimer = null; }
         if (keptStream && keptStream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) {
@@ -439,12 +443,13 @@
         if (keptTimer) { clearTimeout(keptTimer); keptTimer = null; }
         if (keptStream) { try { keptStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ } keptStream = null; }
     }
-    function keepMic(stream) {
+    function keepMic(stream, restarting) {
         if (!stream) return;
         releaseMic();
+        if (!restarting && !micReadyOn()) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ } return; }
         stream.getAudioTracks().forEach(function (t) { t.enabled = false; });
         keptStream = stream;
-        keptTimer = setTimeout(releaseMic, MIC_KEEP_MS);
+        if (restarting || !micReadyOn()) keptTimer = setTimeout(releaseMic, MIC_KEEP_MS);   // otherwise kept until the app closes (pagehide)
     }
     window.addEventListener('pagehide', releaseMic);
 
@@ -523,8 +528,10 @@
         try { S.interrupt = localStorage.getItem('kachow.voice.interrupt') === '1'; } catch (e) { S.interrupt = false; }
         S.loud = 0; S.echoRms = 0.01; S.gated = []; S.dropAudioUntil = 0;
         setOutLabel();
+        setMicLabel();
+        S.opts = opts; S.carry = opts.carry || null; S.recent = [];
 
-        return post(api.token, { tool_mode: toolMode, lang_hint: navigator.language || '' }).then(function (r) {
+        return post(api.token, { tool_mode: toolMode, lang_hint: navigator.language || '', language: opts.language || undefined }).then(function (r) {
             if (!S) return false;
             var b = r.body || {};
             if (r.status >= 400 || !b.token) throw new Error(b.error || ('Could not start voice (HTTP ' + r.status + ').'));
@@ -611,7 +618,7 @@
         teardown(false);
     }
 
-    function teardown(failed) {
+    function teardown(failed, restarting) {
         if (!S) return;
         var s = S;
         flush(true);
@@ -621,7 +628,7 @@
         Object.keys(s.pending).forEach(function (id) { try { s.pending[id].abort.abort(); } catch (e) { /* ignore */ } });
         s.pending = {};
         try { s.node && s.node.disconnect(); s.src && s.src.disconnect(); s.play && s.play.disconnect(); } catch (e) { /* ignore */ }
-        keepMic(s.stream);
+        keepMic(s.stream, restarting);
         try { s.ws && s.ws.readyState < 2 && s.ws.close(); } catch (e) { /* ignore */ }
         try { s.ctx && s.ctx.close(); } catch (e) { /* ignore */ }
         if (s.wake) { try { s.wake.release(); } catch (e) { /* ignore */ } }
@@ -655,6 +662,19 @@
         var i = S.dock.querySelector('.vd-int');
         if (i) { i.hidden = S.outMode !== 'speaker'; i.textContent = 'Interrupt: ' + (S.interrupt ? 'on' : 'off'); i.setAttribute('aria-pressed', S.interrupt ? 'true' : 'false'); }   // headphones always interrupt
     }
+    function setMicLabel() {
+        var d = document.getElementById('voiceDock'), b = d && d.querySelector('.vd-mic');
+        if (!b) return;
+        var on = micReadyOn();
+        b.textContent = 'Mic ready: ' + (on ? 'on' : 'off');
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    function toggleMicReady() {
+        var on = !micReadyOn();
+        try { localStorage.setItem('kachow.voice.micready', on ? '1' : '0'); } catch (e) { /* ignore */ }
+        if (!on && !S) releaseMic();
+        setMicLabel();
+    }
     function toggleInterrupt() {
         if (!S) return;
         S.interrupt = !S.interrupt;
@@ -671,8 +691,10 @@
         setOutLabel();
     }
 
-    // EN | DA switch. The choice is saved for the user (all devices); the NEXT session starts in it. In a running session the
-    // model is told to switch right now (the language setting itself is fixed when a session opens).
+    // EN | DA switch. The choice is saved for the user (all devices). A running session has its language fixed when it opens (the instructions and the pinned accent), and
+    // a note to it cannot reliably override those — it kept speaking Danish after a switch back to English — so a switch starts a NEW session in the chosen language, right in
+    // this tap (the audio context needs the gesture), carrying the last lines of the conversation over. The microphone is handed on, so nothing is asked again.
+    // The kiosk (no saved switch, the house decides) keeps the old way: a note to the running session.
     function setLangLabel() {
         if (!S) return;
         var b = S.dock.querySelector('.vd-lang');
@@ -683,9 +705,17 @@
     function toggleLang() {
         if (!S) return;
         var next = S.lang === 'da' ? 'en' : 'da';
+        if (S.api.language && S.ready && !S.closing) {
+            var hooks = S.hooks, opts = Object.assign({}, S.opts || {}, { language: next, carry: { lang: next, recent: (S.recent || []).slice(-8) } });
+            logEvent('session_end', { ms: Date.now() - S.startedAt, detail: { why: 'language_switch', to: next, usage: S.usage } });
+            endTurn();
+            teardown(false, true);
+            start(hooks, opts);
+            return;
+        }
         S.lang = next;
         setLangLabel();
-        if (S.api.language) post(S.api.language, { language: next }).catch(function () { /* the running session still switches */ });
+        if (S.api.language) post(S.api.language, { language: next }).catch(function () { /* the next session still starts in it */ });
         if (S.ready) {
             send({ realtimeInput: { text: next === 'da'
                 ? '[From now on speak ONLY Danish (dansk). Answer with a very short confirmation in Danish, like "Okay, dansk.", and do not mention this note.]'
@@ -697,6 +727,14 @@
     // The assistant speaks first, so it is clear it is ready: a short relaxed line, in the language it is set to speak.
     function greet() {
         if (!S || !S.ready) return;
+        if (S.carry) {   // restarted by the language switch: confirm in the new language, knowing what was just being talked about
+            var c = S.carry; S.carry = null;
+            var ctx = (c.recent || []).map(function (m) { return (m.role === 'user' ? 'User: ' : 'You: ') + m.text.slice(0, 300); }).join(' | ');
+            send({ realtimeInput: { text: '[The user just switched the voice language, so this conversation restarted. ' + (ctx ? 'What was said just before (context only — do not repeat it): ' + ctx + '. ' : '')
+                + 'Say ONE very short confirmation in the new language, like ' + (c.lang === 'da' ? '"Okay, dansk."' : '"Okay, English."') + ', and nothing else; do not mention this note.]' } });
+            S.lastActivity = Date.now();
+            return;
+        }
         send({ realtimeInput: { text: '[The voice session has just started. Greet the user with ONE short, relaxed line, like '
             + (S.lang === 'da' ? '"Hej, hvad så?" (in Danish)' : '"Hey, what\'s up?" (in English)') + '. Say nothing else and do not mention this note.]' } });
         S.lastActivity = Date.now();
@@ -720,6 +758,7 @@
         else if (e.target.closest('#voiceDock .vd-mute')) toggleMute();
         else if (e.target.closest('#voiceDock .vd-out')) toggleOutMode();
         else if (e.target.closest('#voiceDock .vd-int')) toggleInterrupt();
+        else if (e.target.closest('#voiceDock .vd-mic')) toggleMicReady();
         else if (e.target.closest('#voiceDock .vd-lang')) toggleLang();
         else if (e.target.closest('#voiceDock .vd-stop')) { if (S) { flushPlayback(); S.micHoldUntil = 0; } }
     });
