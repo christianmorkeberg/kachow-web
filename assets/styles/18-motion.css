@@ -59,6 +59,7 @@
     .insights-overlay .insights-box { animation: fx-pop .3s cubic-bezier(.2,.8,.2,1); }
 
     /* The start screen's tiles pop in one after another. */
+    .start-tile.is-kept { animation: none; }
     .start-tile { animation: fx-zoom .36s cubic-bezier(.34,1.4,.5,1) both; }
     .start-tile:nth-child(2) { animation-delay: 35ms; }
     .start-tile:nth-child(3) { animation-delay: 70ms; }

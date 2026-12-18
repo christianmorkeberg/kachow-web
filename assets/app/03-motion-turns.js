@@ -57,7 +57,8 @@
         if (animateDetails(sum.parentElement)) e.preventDefault();
     });
 
-    // Paging through something (Week / Month / Year, ‹ ›, tabs): the new content slides in from the side you went towards.
+    // Paging through something (Week / Month / Year, ‹ ›, tabs): a card with numbers and bars keeps its place and only those change (fxMorph, 38-motion.js); the rest
+    // (tabs, a calendar grid) slides in from the side you went towards.
     var pendingSlide = null, slideTimer = null;
     document.addEventListener('click', function (e) {
         if (REDUCED || !cardPanelBody || !e.target.closest) return;
@@ -71,13 +72,14 @@
             var i0 = sibs.indexOf(b);
             dir = on < 0 || i0 === on ? 0 : (i0 > on ? 1 : -1);
         }
-        pendingSlide = { dir: dir, at: Date.now() };
+        pendingSlide = { dir: dir, at: Date.now(), tab: !!b.matches('.loc-tab, .set-tab, .cm-view'), snap: fxMorphSnap() };
     }, true);
     function initPagingSlide() {
         if (!cardPanelBody || !window.MutationObserver) return;
         function slide(p) {
             var root = cardPanelBody.firstElementChild;
             if (!root) return;
+            if (!p.tab && fxMorph(p.snap)) return;   // only the numbers and bars change
             Array.prototype.forEach.call(root.children, function (k) {
                 if (k.matches('.prog-controls, .cm-views, .set-tabs, .wk-monthnav, .plan-card-title, .prog-seg')) return;
                 k.animate([{ opacity: 0, transform: 'translateX(' + (p.dir * 34) + 'px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE });

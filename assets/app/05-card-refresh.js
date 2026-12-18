@@ -41,10 +41,12 @@
     function refreshPanelCard(card) {
         if (!cardPanel || !card || card.kind !== panelKind) return;
         var scroll = cardPanelBody.scrollTop;
+        var morph = fxMorphSnap();   // the numbers and bars as they were: what changed moves, the rest stays still (38-motion.js)
         cardPanelBody.innerHTML = '';
         var orig = messages.appendChild;
         messages.appendChild = function (node) { return cardPanelBody.appendChild(node); };
         try { renderCard(card); } finally { messages.appendChild = orig; }
+        fxMorph(morph);
         panelCard = card;
         cardPanelSub.textContent = cardSubFor(card);
         cardPanelBody.scrollTop = scroll;

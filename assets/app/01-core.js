@@ -74,6 +74,8 @@
 
     // The user's start cards as tiles on a fresh chat (phones have no card rail; on desktop the rail already shows them — CSS hides this there).
     function fillStartTiles(box) {
+        var had = {};   // tiles that were already there stay still when the list is filled again (the pop-in is for new ones)
+        Array.prototype.forEach.call(box.querySelectorAll('.start-tile'), function (t) { had[t.getAttribute('data-k')] = true; });
         box.innerHTML = '';
         if (typeof homeCards === 'undefined' || !homeCards || !homeCards.length || typeof HOME_CARDS === 'undefined' || !HOME_CARDS) return;
         homeCards.forEach(function (k) {
@@ -81,7 +83,8 @@
             if (!c) return;
             var b = document.createElement('button');
             b.type = 'button';
-            b.className = 'start-tile';
+            b.className = 'start-tile' + (had[k] ? ' is-kept' : '');
+            b.setAttribute('data-k', k);
             b.innerHTML = icon(c.icon, 'ic-lead') + '<span></span>';
             b.querySelector('span').textContent = daText(c.en, c.da);
             b.addEventListener('click', function () { openHomeCard(k, 'open'); });

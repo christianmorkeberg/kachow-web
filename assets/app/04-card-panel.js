@@ -380,6 +380,7 @@
         var hadCard  = !!panelCard;   // false while only the "Loading…" placeholder was up (it already sets panelKind)
         var wasMin   = cardPanel.getAttribute('data-state') === 'min';
         var swap     = fxCardSwapStart(card.kind, panelKind, sameKind && hadCard);   // the old card slides away (38-motion.js)
+        var morph    = sameKind && hadCard ? fxMorphSnap() : null;                   // the same kind of card again: only what changed moves
 
         cardPanelBody.innerHTML = '';
         cardPanel.hidden = false;   // visible before drawing, so charts can measure the panel
@@ -391,6 +392,7 @@
             messages.appendChild = orig;   // restore the real method no matter what
         }
 
+        if (morph) fxMorph(morph);
         panelKind = card.kind;
         panelCard = card;
         recordRailCard(card);

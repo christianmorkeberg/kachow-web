@@ -198,24 +198,93 @@
         if (s.group) parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, s.group);
         return (neg ? '-' : '') + parts[0] + (parts[1] ? s.dec + parts[1] : '');
     }
+    function fxTextNode(el) {
+        var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+        while ((n = walker.nextNode())) { if (/\d/.test(n.data)) return n; }
+        return null;
+    }
+    // One number counts to the text it already shows: from `from` (a number), or from 0 when not given (a card opening: amounts only, no years or small counts).
+    function fxCountEl(el, from, fromGroup) {
+        var node = fxTextNode(el);
+        if (!node) return;
+        var orig = node.data, shape = fxNumberShape(orig);
+        if (!shape) return;
+        if (!shape.decimals && !shape.group && shape.value >= 1900 && shape.value <= 2100) return;   // a year, not an amount
+        if (from === undefined) { if (Math.abs(shape.value) < 2) return; from = 0; }
+        if (from === shape.value) return;
+        var counting = shape;
+        if (!shape.group && fromGroup && fromGroup !== shape.dec) counting = { pre: shape.pre, post: shape.post, value: shape.value, decimals: shape.decimals, dec: shape.dec, group: fromGroup };   // 6,589.97 on the way to 321.00
+        var t0 = performance.now(), dur = 700, written = orig;
+        (function step(now) {
+            if (node.data !== written) return;            // something else changed it: leave it alone
+            var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+            written = p >= 1 ? orig : shape.pre + fxFormatNumber(from + (shape.value - from) * e, counting) + shape.post;
+            node.data = written;
+            if (p < 1) requestAnimationFrame(step);
+        })(t0);
+    }
     function fxCountUp(scope) {
         if (REDUCED || !scope) return;
-        Array.prototype.forEach.call(scope.querySelectorAll(FX_COUNT_SEL), function (el) {
-            var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node = null, n;
-            while ((n = walker.nextNode())) { if (/\d/.test(n.data)) { node = n; break; } }
-            if (!node) return;
-            var orig = node.data, shape = fxNumberShape(orig);
-            if (!shape || Math.abs(shape.value) < 2) return;
-            if (!shape.decimals && !shape.group && shape.value >= 1900 && shape.value <= 2100) return;   // a year, not an amount
-            var t0 = performance.now(), dur = 750, written = orig;
-            (function step(now) {
-                if (node.data !== written) return;            // something else changed it: leave it alone
-                var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-                written = p >= 1 ? orig : shape.pre + fxFormatNumber(shape.value * e, shape) + shape.post;
-                node.data = written;
-                if (p < 1) requestAnimationFrame(step);
-            })(t0);
+        Array.prototype.forEach.call(scope.querySelectorAll(FX_COUNT_SEL), function (el) { fxCountEl(el); });
+    }
+
+    // ---- Paging inside a card: only the numbers and bars change --------------------------------------------------------------------------------
+    // Week / month / year, ‹ ›: the card stays where it is. Before the tap the numbers and bar sizes are remembered (fxMorphSnap); once the new period is drawn each
+    // number counts from its old value to the new one and each bar grows or shrinks from its old size (fxMorph). Returns false when the card has neither
+    // (a calendar grid): the caller then slides the content instead.
+    var FX_MORPH_NUM = FX_COUNT_SEL + ', .moms-row-val, .pl-line-val, .books-module-total, .work-place-total';
+    var FX_BAR_V = '.wk-bar, .cycle-trend-bar, .plug-bar, .ins-spark-bar, .wch-bar, .chart-bar';
+    var FX_BAR_H = '.ins-bar-fill, .tr-bar i, .mileage-mini-bar > *';
+    function fxMorphSnap() {
+        var snap = { nums: {}, v: [], h: [] };
+        if (!cardPanelBody) return snap;
+        Array.prototype.forEach.call(cardPanelBody.querySelectorAll(FX_MORPH_NUM), function (el) {
+            var node = fxTextNode(el), sh = node ? fxNumberShape(node.data) : null;
+            (snap.nums[el.className] = snap.nums[el.className] || []).push(sh ? { value: sh.value, group: sh.group } : null);
         });
+        snap.v = Array.prototype.map.call(cardPanelBody.querySelectorAll(FX_BAR_V), function (b) { return b.getBoundingClientRect().height; });
+        snap.h = Array.prototype.map.call(cardPanelBody.querySelectorAll(FX_BAR_H), function (b) { return b.getBoundingClientRect().width; });
+        return snap;
+    }
+    function fxMorph(snap) {
+        if (!snap || !cardPanelBody) return false;
+        var nums = cardPanelBody.querySelectorAll(FX_MORPH_NUM), vs = cardPanelBody.querySelectorAll(FX_BAR_V), hs = cardPanelBody.querySelectorAll(FX_BAR_H);
+        if (!nums.length && !vs.length && !hs.length) return false;
+        if (REDUCED) return true;
+        var now = performance.now();
+        if (cardPanelBody.__fxMorphAt && now - cardPanelBody.__fxMorphAt < 200) return true;   // the same redraw was just morphed by the other hook
+        cardPanelBody.__fxMorphAt = now;
+        var idx = {};
+        Array.prototype.forEach.call(nums, function (el) {
+            var k = el.className, i = idx[k] = (idx[k] === undefined ? 0 : idx[k] + 1);
+            var old = snap.nums[k] ? snap.nums[k][i] : null;
+            if (old) fxCountEl(el, old.value, old.group);
+            else if (el.matches(FX_COUNT_SEL)) fxCountEl(el);   // a new big number counts up from 0
+        });
+        var grow = function (list, olds, horizontal) {
+            var fresh = 0;
+            Array.prototype.forEach.call(list, function (b, i) {
+                var r = b.getBoundingClientRect(), size = horizontal ? r.width : r.height, old = olds[i];
+                if (!(size > 0)) return;
+                var from = old === undefined ? 0 : old;
+                if (Math.abs(from - size) < 1) return;
+                var opts = { duration: 560, delay: old === undefined ? Math.min(fresh++, 30) * 18 : 0, easing: EASE, fill: 'backwards' };
+                if (window.SVGElement && b instanceof SVGElement) {   // an SVG bar scales from its base (height is not animatable there)
+                    var sc = Math.min(from / size, 8);
+                    fxAnimate(b, [
+                        { transformBox: 'fill-box', transformOrigin: horizontal ? '0 50%' : '50% 100%', transform: horizontal ? 'scaleX(' + sc + ')' : 'scaleY(' + sc + ')' },
+                        { transformBox: 'fill-box', transformOrigin: horizontal ? '0 50%' : '50% 100%', transform: 'none' }
+                    ], opts);
+                } else {
+                    var prop = horizontal ? 'width' : 'height', f = {}, t = {};
+                    f[prop] = from + 'px'; t[prop] = size + 'px';
+                    fxAnimate(b, [f, t], opts);
+                }
+            });
+        };
+        grow(vs, snap.v, false);
+        grow(hs, snap.h, true);
+        return true;
     }
 
     // ---- A selection slides between buttons -----------------------------------------------------------------------------------------------------
