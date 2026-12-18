@@ -59,7 +59,7 @@
 
     // Paging through something (Week / Month / Year, ‹ ›, tabs): a card with numbers and bars keeps its place and only those change (fxMorph, 38-motion.js); the rest
     // (tabs, a calendar grid) slides in from the side you went towards.
-    var pendingSlide = null, slideTimer = null;
+    var pendingSlide = null;
     document.addEventListener('click', function (e) {
         if (REDUCED || !cardPanelBody || !e.target.closest) return;
         var b = e.target.closest('.prog-seg-btn, .cm-view, .wk-navbtn, .cm-nav, .lp-nav, .books-navbtn, .loc-tab, .set-tab');
@@ -86,23 +86,16 @@
             });
             fxEnter(cardPanelBody);   // the new period's bars grow and its totals count up
         }
+        // The moment the new content is in the DOM — a mutation observer runs before the browser paints — its transition starts, so the new content is never seen
+        // once at rest and then again animating (it used to wait 50 ms for further redraws, which showed it fully for a few frames first). Only a "Loading…"
+        // placeholder is waited out: it is replaced by the real card, which then gets the transition.
         new MutationObserver(function () {
             if (!pendingSlide) return;
-            clearTimeout(slideTimer);
             var p = pendingSlide;
-            // A switch that redraws on the spot (the programme buttons of the Plugs card) is slid in right away, before the browser paints the new content once: waiting 50 ms
-            // showed it, then jumped it out and in again. A switch that waits for the network keeps the short wait, so the slide lands on what finally arrived.
-            if (Date.now() - p.at < 40) {
-                pendingSlide = null;
-                slide(p);
-                return;
-            }
-            slideTimer = setTimeout(function () {
-                var q = pendingSlide;
-                pendingSlide = null;
-                if (!q || Date.now() - q.at > 2500) return;
-                slide(q);
-            }, 50);
+            if (Date.now() - p.at > 2500) { pendingSlide = null; return; }
+            if (!cardPanelBody.firstElementChild || cardPanelBody.querySelector('.card-loading')) return;
+            pendingSlide = null;
+            slide(p);
         }).observe(cardPanelBody, { childList: true, subtree: true });
     }
 
