@@ -112,7 +112,7 @@ button.worklog-job { color: var(--text); cursor: pointer; font-family: inherit; 
 .home-plan-json { width: 100%; font: inherit; font-size: 12px; border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 0; padding: 6px 8px; }
 /* the room card that floats over the plan: flat, glassy, icon-led */
 .home-plan-pop { position: absolute; z-index: 5; max-height: calc(100% - 16px); overflow: auto; overscroll-behavior: contain; background: color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); box-shadow: 0 14px 40px rgba(0, 0, 0, .26); padding: 12px; scrollbar-width: thin; }
-.home-plan-pop.is-sheet { left: 8px; right: 8px; bottom: 8px; top: auto; max-height: 72%; transform-origin: bottom center; }
+.home-plan-pop.is-sheet { left: 8px; right: 8px; bottom: 8px; top: auto; max-height: none; overflow: visible; transform-origin: bottom center; }
 .home-plan-pop.is-entering { animation: hp-in .22s cubic-bezier(.2, .8, .2, 1) both; }
 .home-plan-pop.is-sheet.is-entering { animation-name: hp-sheet-in; }
 .home-plan-pop.is-leaving { animation: hp-out .15s ease-in both; pointer-events: none; }

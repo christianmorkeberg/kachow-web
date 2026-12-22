@@ -665,9 +665,23 @@
                 setTimeout(function () { if (st.docDown) document.addEventListener('pointerdown', st.docDown, true); }, 0);
                 svg.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('path.hp-area')) return; e.stopImmediatePropagation(); closePop(); }, true);   // a tap on the plan itself closes it, with the exit animation
                 holder.appendChild(pop);
+                if (!fresh && st.popNeed) holder.style.minHeight = st.popNeed + 'px';   // a redraw while open (slider, update): keep the room, so nothing jumps
                 var place = function () {
                     var hw = holder.clientWidth, hh = holder.clientHeight;
-                    if (hw < 560) { pop.classList.add('is-sheet'); pop.style.left = pop.style.top = ''; if (fresh) pop.classList.add('is-entering'); return; }   // narrow: a card along the bottom
+                    if (hw < 560) {   // narrow: a card along the bottom, as tall as its content — the plan area grows to hold it, so it never needs a scroll of its own
+                        pop.classList.add('is-sheet'); pop.style.left = pop.style.top = '';
+                        var fit = function () {
+                            if (!pop.isConnected) return;
+                            holder.style.minHeight = '';
+                            var need = pop.offsetHeight + 16;
+                            if (need > holder.offsetHeight) holder.style.minHeight = need + 'px';
+                            st.popNeed = need;
+                        };
+                        fit();
+                        if (window.ResizeObserver) new ResizeObserver(fit).observe(pop);   // the colour panel opening inside it
+                        if (fresh) pop.classList.add('is-entering');
+                        return;
+                    }
                     var c = anchors[area.key], py = (c[1] - vy) / vh * hh;
                     // beside the tapped room, not on top of it: to its right if there is space, else to its left
                     var bx0 = 1e9, bx1 = 0;
@@ -685,7 +699,7 @@
                 };
                 pop.style.visibility = 'hidden';
                 requestAnimationFrame(function () { place(); pop.style.visibility = ''; });
-            } else { st.popShown = null; if (st.docDown) { document.removeEventListener('pointerdown', st.docDown, true); st.docDown = null; } }
+            } else { st.popShown = null; st.popNeed = 0; if (st.docDown) { document.removeEventListener('pointerdown', st.docDown, true); st.docDown = null; } }
             // rooms the plan has no area for stay reachable below
             (st.lights ? st.lights.rooms : []).forEach(function (r) { if (!placed[r.name]) body.appendChild(roomBox(r)); });
         }
