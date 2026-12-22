@@ -97,7 +97,7 @@
 
     var LOW_SECONDS = 120;          // the countdown appears when this little of today's voice time is left
     var MIC_KEEP_MS = 15000;        // a session restarting itself (a language switch) hands its microphone on within this
-    var keptStream = null, keptTimer = null;
+    var keptStream = null, keptTimer = null, keptAt = 0, keptEnded = '';
     // "Mic ready" (a setting of this device, on by default): after a session the microphone stays open, silenced, for as long as the app is open, so the phone does not
     // ask for permission again on every start (it asks once per app launch, and the phone's mic indicator stays lit meanwhile). Off: released as soon as the session ends.
     function micReadyOn() { try { return localStorage.getItem('kachow.voice.micready') !== '0'; } catch (e) { return true; } }
@@ -436,19 +436,21 @@
             st.getAudioTracks().forEach(function (t) { t.enabled = true; });
             return Promise.resolve(st);
         }
+        if (keptStream) logEvent('client_error', { detail: { message: 'microphone asked again: the kept one was ' + (keptEnded || 'no longer live') } });   // what the phone did to it, for the log
         keptStream = null;
         return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     }
     function releaseMic() {
         if (keptTimer) { clearTimeout(keptTimer); keptTimer = null; }
-        if (keptStream) { try { keptStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ } keptStream = null; }
+        if (keptStream) { try { keptStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ } keptStream = null; if (!S) releaseCaptureSession(); }
     }
     function keepMic(stream, restarting) {
         if (!stream) return;
         releaseMic();
         if (!restarting && !micReadyOn()) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* ignore */ } return; }
         stream.getAudioTracks().forEach(function (t) { t.enabled = false; });
-        keptStream = stream;
+        keptStream = stream; keptAt = Date.now(); keptEnded = '';
+        stream.getAudioTracks().forEach(function (t) { t.addEventListener('ended', function () { if (keptStream === stream) keptEnded = 'ended by the phone after ' + Math.round((Date.now() - keptAt) / 1000) + ' s (' + document.visibilityState + ')'; }); });
         if (restarting || !micReadyOn()) keptTimer = setTimeout(releaseMic, MIC_KEEP_MS);   // otherwise kept until the app closes (pagehide)
     }
     window.addEventListener('pagehide', releaseMic);
@@ -637,7 +639,7 @@
         var dock = s.dock;
         S = null;
         document.body.classList.remove('voice-on');
-        releaseCaptureSession();
+        if (!keptStream) releaseCaptureSession();   // a kept microphone needs the capture audio session to stay: switching it back to 'auto' probably ends the kept stream on iOS, so the next chat asked again
         // leave the dock up a moment so the reason can be read, unless it never got started
         setTimeout(function () { if (!S && dock) dock.hidden = true; }, failed ? 6000 : 4000);
     }
