@@ -714,21 +714,22 @@
         wrap.appendChild(tiles);
         var box = wkEl('div', 'pl-chart');
         wrap.appendChild(box);
-        plugPlanMount(box, items, ph, card.now);
+        plugPlanMount(box, items, ph, card.now, card.price_quarters || [], card.price_avg || {});
     }
     // Price line + one colour strip per appliance (pale = cheap to start, strong = expensive), a thin line where it is cheapest; hover / touch for any start time.
-    function plugPlanMount(box, items, ph, nowTs) {
+    function plugPlanMount(box, items, ph, nowTs, pq, pavg) {
         var dims = chartDims(320, 150), W = dims[0], padL = 6, padR = 6, iw = W - padL - padR;
         var t0 = nowTs, t1 = ph[ph.length - 1][0] + 3600;
         function X(t) { return padL + iw * (t - t0) / (t1 - t0); }
+        var ser = pq && pq.length ? pq : ph, sw = ser === pq ? 900 : 3600;   // the price line is drawn per quarter when the server sent them, else per hour
         var pmin = Infinity, pmax = 0;
-        ph.forEach(function (p) { pmin = Math.min(pmin, p[1]); pmax = Math.max(pmax, p[1]); });
+        ser.forEach(function (p) { pmin = Math.min(pmin, p[1]); pmax = Math.max(pmax, p[1]); });
         var lo = Math.max(0, pmin - (pmax - pmin) * .15), py = 18, pH = 88;   // a tall price curve and tall rows: the panel has the room, and fingers need targets
         function Y(v) { return py + pH - pH * (v - lo) / ((pmax - lo) || 1); }
         var rowH = 32, pitch = 78, top = py + pH + 30, H = top + items.length * pitch + 8;
         var o = '<text class="pl-unit" x="' + padL + '" y="9">kr/kWh</text>';
         var d = '';
-        ph.forEach(function (p, i) { var a = Math.max(t0, p[0]); d += (i ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(p[1]).toFixed(1) + 'L' + X(p[0] + 3600).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+        ser.forEach(function (p, i) { var a = Math.max(t0, p[0]); d += (i ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(p[1]).toFixed(1) + 'L' + X(p[0] + sw).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
         // grid + hour labels every 6 h
         var g0 = new Date(t0 * 1000); g0.setMinutes(0, 0, 0);
         var axis = '', y0 = top + items.length * pitch - 10;
@@ -741,11 +742,11 @@
         }
         // the cheapest and the most expensive hour on the curve, with their price and time, so the best time can be read without touching anything
         var pLo = null, pHi = null;
-        ph.forEach(function (p) { if (p[0] + 3600 > t0) { if (!pLo || p[1] < pLo[1]) pLo = p; if (!pHi || p[1] > pHi[1]) pHi = p; } });
+        ser.forEach(function (p) { if (p[0] + sw > t0) { if (!pLo || p[1] < pLo[1]) pLo = p; if (!pHi || p[1] > pHi[1]) pHi = p; } });
         var ext = '';
         [[pLo, 'pl-elo', Y(pLo ? pLo[1] : 0) + 14], [pHi, 'pl-ehi', Y(pHi ? pHi[1] : 0) - 5]].forEach(function (e2) {
             if (!e2[0] || (pLo && pHi && pLo === pHi)) return;
-            var ex = X(Math.max(t0, e2[0][0]) + (e2[0][0] + 3600 - Math.max(t0, e2[0][0])) / 2);
+            var ex = X(Math.max(t0, e2[0][0]) + (e2[0][0] + sw - Math.max(t0, e2[0][0])) / 2);
             ext += '<text class="pl-ext ' + e2[1] + '" x="' + Math.min(Math.max(ex, e2[1] === 'pl-ehi' ? 92 : 40), W - 40).toFixed(1) + '" y="' + e2[2].toFixed(1) + '" text-anchor="middle">' + plugClock(e2[0][0]) + ' · ' + plugNum(e2[0][1], 2) + '</text>';
         });
         o += axis + '<path class="pl-parea" d="' + d + 'L' + X(t1).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>' + ext;
@@ -771,20 +772,47 @@ var worst = null;
             }
             rows.push({ y: y, cv: cv });
         });
+        o += '<circle class="pl-hdot" r="3.5" cx="0" cy="0" style="display:none"/>';
         o += '<line class="pl-hline" x1="0" y1="' + (py + 12) + '" x2="0" y2="' + y0 + '" style="display:none"/>';
         box.innerHTML = '<svg class="pp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + o + '</svg>';
-        var svg = box.querySelector('svg'), hl = svg.querySelector('.pl-hline');
+        var svg = box.querySelector('svg'), hl = svg.querySelector('.pl-hline'), hdot = svg.querySelector('.pl-hdot');
         box.style.position = 'relative';
         var tip = wkEl('div', 'pp-tip'); tip.style.display = 'none'; box.appendChild(tip);
-        function hide() { hl.style.display = 'none'; tip.style.display = 'none'; }
+        function hide() { hl.style.display = 'none'; hdot.style.display = 'none'; tip.style.display = 'none'; }
+        // Hold on (or drag along) the price line: the exact price of that quarter, with what the same quarter of the day cost on average over the last 30 days.
+        function priceAt(t, r) {
+            var q = null;
+            ser.forEach(function (p) { if (t >= p[0] && t < p[0] + sw) q = p; });
+            if (!q && ser.length && t < ser[0][0]) q = ser[0];
+            if (!q) return hide();
+            var qs = Math.max(q[0], t0), gx = X(qs + (q[0] + sw - qs) / 2);
+            hl.setAttribute('x1', gx.toFixed(1)); hl.setAttribute('x2', gx.toFixed(1)); hl.style.display = '';
+            hdot.setAttribute('cx', gx.toFixed(1)); hdot.setAttribute('cy', Y(q[1]).toFixed(1)); hdot.style.display = '';
+            var d0 = new Date(q[0] * 1000), idx = d0.getHours() * 4 + Math.floor(d0.getMinutes() / 15), av = pavg ? pavg[idx] : null;
+            tip.innerHTML = '';
+            var dayLbl = plugDay(q[0], nowTs);
+            tip.appendChild(wkEl('div', 'pp-tip-t', dayLbl + ' ' + plugClock(q[0]) + (sw === 900 ? '–' + plugClock(q[0] + 900) : '')));
+            var pr = wkEl('div', 'pp-tip-r'); pr.appendChild(wkEl('span', null, daText('Price', 'Pris'))); pr.appendChild(wkEl('b', null, plugNum(q[1], 2) + ' kr/kWh')); tip.appendChild(pr);
+            if (av != null && sw === 900) {
+                var diff = av > 0 ? Math.round((q[1] / av - 1) * 100) : null;
+                var ar = wkEl('div', 'pp-tip-r' + (diff === null || diff === 0 ? '' : (diff > 0 ? ' behind' : ' ahead')));
+                ar.appendChild(wkEl('span', null, daText('30-day avg, same quarter', '30 dages gns., samme kvarter')));
+                ar.appendChild(wkEl('b', null, plugNum(av, 2) + (diff === null ? '' : ' · ' + (diff > 0 ? '+' : '') + diff + ' %')));
+                tip.appendChild(ar);
+            }
+            tip.style.display = '';
+            var gpx = gx / W * r.width, tw = tip.offsetWidth;
+            tip.style.left = Math.max(0, Math.min(r.width - tw, gpx - tw / 2)) + 'px';
+            tip.style.top = Math.max(0, (Y(q[1]) - 10) / W * r.width - tip.offsetHeight) + 'px';
+        }
         function at(ev) {
             var r = svg.getBoundingClientRect();
             if (!r.width) return;
             var vx = (ev.clientX - r.left) / r.width * W, vy = (ev.clientY - r.top) / r.width * W;
             var row = null;
             rows.forEach(function (rw) { if (vy >= rw.y - 8 && vy <= rw.y + rowH + 8) row = rw; });
-            if (!row) return hide();
             var t = t0 + (vx - padL) / iw * (t1 - t0), best = null;
+            if (!row) { if (vy < py + pH + 14) return priceAt(t, r); return hide(); }   // above the first appliance row: the price line
             row.cv.forEach(function (c) { if (best === null || Math.abs(c[0] - t) < Math.abs(best[0] - t)) best = c; });
             if (!best || Math.abs(best[0] - t) > 1800) return hide();
             var gx = X(best[0] + 450);
