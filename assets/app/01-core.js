@@ -255,6 +255,15 @@
         return el;
     }
 
+    // The hummingbird sits beside the LATEST assistant message only (older ones keep an empty space so the bubbles stay aligned). Whatever adds or removes a
+    // row — history loading, a new reply, the typing placeholder — runs through the observer, so no caller has to remember it.
+    function markLatestAvatar() {
+        var rows = messages.querySelectorAll('.row.assistant');
+        rows.forEach(function (r, i) { r.classList.toggle('latest', i === rows.length - 1); });
+    }
+    new MutationObserver(markLatestAvatar).observe(messages, { childList: true });
+    markLatestAvatar();
+
     // Tap a message bubble to toggle its timestamp (hover already shows it on desktop, but
     // touch has no hover). Delegated once on the container since bubbles come and go.
     // Ignored on a link/button tap so it doesn't also fire alongside their own click.

@@ -142,6 +142,7 @@
     max-width: 90%;
 }
 .row.assistant .msg.assistant { align-self: auto; max-width: 100%; }
+.row.assistant:not(.latest) > .avatar { visibility: hidden; }   /* the bird is only beside the latest assistant message; the space stays so bubbles line up */
 .avatar {
     width: 40px;
     height: 40px;
