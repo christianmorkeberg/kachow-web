@@ -705,7 +705,7 @@
             var tm = wkEl('div', 'pl-tt', best ? (isNow ? daText('Now', 'Nu') : plugClock(best.ts)) : '–');
             if (best && !isNow) tm.appendChild(wkEl('small', null, plugDay(best.ts, card.now)));
             t.appendChild(tm);
-            var k = wkEl('div', 'pl-tk', best ? plugFmtKr(best.cost) : '');
+            var k = wkEl('div', 'pl-tk', best ? (best.fc ? '~' : '') + plugFmtKr(best.cost) : '');
             if (best && g.now_cost != null && g.now_cost - best.cost > 0.004) k.appendChild(wkEl('span', 'pl-sv', ' −' + plugFmtKr(g.now_cost - best.cost)));
             t.appendChild(k);
             t.addEventListener('click', function () { buildPlugProfile(wrap, card, it.pl.plug); });
@@ -782,7 +782,7 @@ var worst = null;
                 if (bxp === null || Math.abs(bxp - wxp) > 40) o += lab(wxp, plugFmtKr(worst[1]), 'pl-wlab');
             }
             if (it.g.best) {
-                o += '<line x1="' + bxp.toFixed(1) + '" y1="' + (y - 3) + '" x2="' + bxp.toFixed(1) + '" y2="' + (y + rowH + 3) + '" style="stroke:' + it.color + '" stroke-width="2.5"/>' + lab(bxp, plugClock(it.g.best.ts) + ' · ' + plugFmtKr(it.g.best.cost), 'pl-blab');
+                o += '<line x1="' + bxp.toFixed(1) + '" y1="' + (y - 3) + '" x2="' + bxp.toFixed(1) + '" y2="' + (y + rowH + 3) + '" style="stroke:' + it.color + '" stroke-width="2.5"/>' + lab(bxp, plugClock(it.g.best.ts) + ' · ' + (it.g.best.fc ? '~' : '') + plugFmtKr(it.g.best.cost), 'pl-blab');
             }
             rows.push({ y: y, cv: cv });
         });
