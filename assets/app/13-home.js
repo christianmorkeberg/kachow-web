@@ -73,6 +73,13 @@
         viewSeg.className = 'prog-seg home-view';
         viewSeg.hidden = true;
         head.appendChild(viewSeg);
+        // "All lights off": every lamp of every room (and the ones without a room) is switched off one by one — NOT through the room groups, which also switch the
+        // smart plugs in a room. Plugs and thermostats are left alone.
+        var allOff = document.createElement('button');
+        allOff.type = 'button';
+        allOff.className = 'sched-btn home-alloff';
+        allOff.textContent = daText('All lights off', 'Sluk alt lys');
+        head.appendChild(allOff);
         wrap.appendChild(head);
         var body = document.createElement('div');
         body.className = 'home-body';
@@ -761,8 +768,30 @@
             return box;
         }
 
+        function litLights() {
+            var all = [];
+            if (st.lights) { (st.lights.rooms || []).forEach(function (r) { (r.lights || []).forEach(function (l) { all.push(l); }); }); (st.lights.other || []).forEach(function (l) { all.push(l); }); }
+            return all.filter(function (l) { return l.on; });
+        }
+        function paintAllOff() { allOff.disabled = !st.lights || litLights().length === 0; }
+        allOff.addEventListener('click', function () {
+            var lit = litLights();
+            if (!lit.length) return;
+            allOff.disabled = true;
+            var left = lit.length, failed = 0;
+            lit.forEach(function (l, i) {
+                l.on = false; paintLight(l);
+                // staggered: the Hue bridge takes about ten commands a second
+                setTimeout(function () {
+                    post({ action: 'light', id: l.id, on: false }).then(function (r) { if (!r.ok) failed++; }).catch(function () { failed++; }).then(function () {
+                        if (--left === 0) { if (failed) toast(daText('Could not switch off ' + failed + ' of ' + lit.length + ' lights.', 'Kunne ikke slukke ' + failed + ' af ' + lit.length + ' lys.')); loadLights(true); }
+                    });
+                }, i * 110);
+            });
+        });
         function drawNow() {
             body.innerHTML = '';
+            paintAllOff();
             var used = {};
             var thermos = st.thermos || (st.known || []).map(function (k) { return { name: k.name, id: k.id, room: k.room, placeholder: true }; });
             body.classList.toggle('is-stale-lights', !!st.lights && !st.fresh.lights);

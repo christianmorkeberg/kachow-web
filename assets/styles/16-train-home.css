@@ -95,6 +95,8 @@ button.worklog-job { color: var(--text); cursor: pointer; font-family: inherit; 
 
 /* ---- Home card: floor plan view ---- */
 .home-view { margin-left: auto; }
+.home-alloff { padding: 4px 12px; font-size: 12px; color: var(--muted); }
+.home-view[hidden] ~ .home-alloff { margin-left: auto; }
 .home-plan { flex: 1 0 100%; position: relative; }
 .home-plan-svg { width: 100%; height: auto; max-height: min(640px, calc(100vh - 200px)); display: block; margin: 0 auto; background: transparent; touch-action: manipulation; }
 .hp-walls { pointer-events: none; }
