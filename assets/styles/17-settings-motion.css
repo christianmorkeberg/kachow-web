@@ -218,7 +218,7 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pl-chart { margin: 0; }
 .pl-unit, .pl-rn { fill: var(--muted); font-size: 10px; }
 .pl-rn { fill: var(--text); font-size: 12px; font-weight: 600; }
-.pl-ext { font-size: 10.5px; font-weight: 600; fill: var(--muted); }
+.pl-ext { font-size: 10.5px; font-weight: 600; fill: var(--muted); stroke: var(--panel); stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }   /* a halo in the card colour, so the numbers stay readable over the lines */
 .pl-ehi { fill: var(--muted); }
 .pl-elo { fill: var(--success, #2f9e6b); }
 .pl-grid { stroke: var(--line); stroke-width: 1; }
