@@ -722,8 +722,9 @@
         var t0 = nowTs, t1 = ph[ph.length - 1][0] + 3600;
         function X(t) { return padL + iw * (t - t0) / (t1 - t0); }
         var ser = pq && pq.length ? pq : ph, sw = ser === pq ? 900 : 3600;   // the price line is drawn per quarter when the server sent them, else per hour
+        function avgOf(p) { var d0 = new Date(p[0] * 1000), v = sw === 900 && pavg ? pavg[d0.getHours() * 4 + Math.floor(d0.getMinutes() / 15)] : null; return v == null ? null : +v; }   // the 30-day average of this quarter of the day
         var pmin = Infinity, pmax = 0;
-        ser.forEach(function (p) { pmin = Math.min(pmin, p[1]); pmax = Math.max(pmax, p[1]); });
+        ser.forEach(function (p) { var a = avgOf(p); pmin = Math.min(pmin, p[1], a === null ? Infinity : a); pmax = Math.max(pmax, p[1], a === null ? 0 : a); });
         var lo = Math.max(0, pmin - (pmax - pmin) * .15), py = 18, pH = 88;   // a tall price curve and tall rows: the panel has the room, and fingers need targets
         function Y(v) { return py + pH - pH * (v - lo) / ((pmax - lo) || 1); }
         var rowH = 32, pitch = 78, top = py + pH + 30, H = top + items.length * pitch + 8;
@@ -749,7 +750,10 @@
             var ex = X(Math.max(t0, e2[0][0]) + (e2[0][0] + sw - Math.max(t0, e2[0][0])) / 2);
             ext += '<text class="pl-ext ' + e2[1] + '" x="' + Math.min(Math.max(ex, e2[1] === 'pl-ehi' ? 92 : 40), W - 40).toFixed(1) + '" y="' + e2[2].toFixed(1) + '" text-anchor="middle">' + plugClock(e2[0][0]) + ' · ' + plugNum(e2[0][1], 2) + '</text>';
         });
-        o += axis + '<path class="pl-parea" d="' + d + 'L' + X(t1).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>' + ext;
+        var da = '', prevA = false;   // the 30-day average of each quarter of the day, as a thin dashed step line behind the price
+        ser.forEach(function (p) { var a = avgOf(p); if (a === null) { prevA = false; return; } var x0 = X(Math.max(t0, p[0])); da += (prevA ? 'L' : 'M') + x0.toFixed(1) + ' ' + Y(a).toFixed(1) + 'L' + X(p[0] + sw).toFixed(1) + ' ' + Y(a).toFixed(1); prevA = true; });
+        if (da) o += '<text class="pl-unit pl-avglab" x="' + (W - padR) + '" y="9" text-anchor="end">' + daText('- - 30-day avg', '- - 30 dages gns.') + '</text>';
+        o += axis + '<path class="pl-parea" d="' + d + 'L' + X(t1).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>' + (da ? '<path class="pl-avg" d="' + da + '"/>' : '') + ext;
         var rows = [];
         items.forEach(function (it, i) {
             var y = top + i * pitch, cv = it.g.cost_curve, cmin = Infinity, cmax = 0;

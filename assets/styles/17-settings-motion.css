@@ -223,6 +223,7 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pl-elo { fill: var(--success, #2f9e6b); }
 .pl-grid { stroke: var(--line); stroke-width: 1; }
 .pl-parea { fill: var(--accent); opacity: .1; }
+.pl-avg { fill: none; stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 3; stroke-linejoin: round; pointer-events: none; }
 .pl-pline { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
 .pl-hdot { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; pointer-events: none; }
 .pl-hline { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
