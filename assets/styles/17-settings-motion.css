@@ -225,6 +225,7 @@ button.wk-where.is-set:focus-visible { outline: 2px solid var(--accent); outline
 .pl-parea { fill: var(--accent); opacity: .1; }
 .pl-avg { fill: none; stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 3; stroke-linejoin: round; pointer-events: none; }
 .pl-pline { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.pl-fline { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-dasharray: 2 3; opacity: .55; pointer-events: none; }
 .pl-hdot { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; pointer-events: none; }
 .pl-hline { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
 .plug-back { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 20px; line-height: 1; padding: 0 8px 0 0; cursor: pointer; }

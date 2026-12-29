@@ -714,23 +714,33 @@
         wrap.appendChild(tiles);
         var box = wkEl('div', 'pl-chart');
         wrap.appendChild(box);
-        plugPlanMount(box, items, ph, card.now, card.price_quarters || [], card.price_avg || {});
+        plugPlanMount(box, items, ph, card.now, card.price_quarters || [], card.price_avg || {}, card.price_forecast || []);
     }
     // Price line + one colour strip per appliance (pale = cheap to start, strong = expensive), a thin line where it is cheapest; hover / touch for any start time.
-    function plugPlanMount(box, items, ph, nowTs, pq, pavg) {
+    function plugPlanMount(box, items, ph, nowTs, pq, pavg, pf) {
         var dims = chartDims(320, 150), W = dims[0], padL = 6, padR = 6, iw = W - padL - padR;
-        var t0 = nowTs, t1 = ph[ph.length - 1][0] + 3600;
+        pf = pf || [];
+        var t0 = nowTs, tPub = ph[ph.length - 1][0] + 3600, t1 = pf.length ? Math.max(tPub, pf[pf.length - 1][0] + 3600) : tPub;   // tPub = end of the published prices; a forecast (dashed) may reach on to tomorrow midnight
         function X(t) { return padL + iw * (t - t0) / (t1 - t0); }
         var ser = pq && pq.length ? pq : ph, sw = ser === pq ? 900 : 3600;   // the price line is drawn per quarter when the server sent them, else per hour
         function avgOf(p) { var d0 = new Date(p[0] * 1000), v = sw === 900 && pavg ? pavg[d0.getHours() * 4 + Math.floor(d0.getMinutes() / 15)] : null; return v == null ? null : +v; }   // the 30-day average of this quarter of the day
         var pmin = Infinity, pmax = 0;
         ser.forEach(function (p) { var a = avgOf(p); pmin = Math.min(pmin, p[1], a === null ? Infinity : a); pmax = Math.max(pmax, p[1], a === null ? 0 : a); });
+        pf.forEach(function (p) { pmin = Math.min(pmin, p[1]); pmax = Math.max(pmax, p[1]); });
         var lo = Math.max(0, pmin - (pmax - pmin) * .15), py = 18, pH = 88;   // a tall price curve and tall rows: the panel has the room, and fingers need targets
         function Y(v) { return py + pH - pH * (v - lo) / ((pmax - lo) || 1); }
         var rowH = 32, pitch = 78, top = py + pH + 30, H = top + items.length * pitch + 8;
         var o = '<text class="pl-unit" x="' + padL + '" y="9">kr/kWh</text>';
         var d = '';
         ser.forEach(function (p, i) { var a = Math.max(t0, p[0]); d += (i ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(p[1]).toFixed(1) + 'L' + X(p[0] + sw).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+        // the forecast: the same step line, dashed and lighter, from where the published prices end
+        var fd = '', flab = '';
+        if (pf.length) {
+            var lastV = ser[ser.length - 1][1];
+            fd = 'M' + X(tPub).toFixed(1) + ' ' + Y(lastV).toFixed(1);
+            pf.forEach(function (p) { fd += 'L' + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1) + 'L' + X(p[0] + 3600).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+            flab = '<text class="pl-unit pl-flab" x="' + Math.max(50, Math.min((X(tPub) + X(t1)) / 2, W - 115)).toFixed(1) + '" y="9" text-anchor="middle">' + daText('forecast', 'prognose') + '</text>';
+        }
         // grid + hour labels every 6 h
         var g0 = new Date(t0 * 1000); g0.setMinutes(0, 0, 0);
         var axis = '', y0 = top + items.length * pitch - 10;
@@ -753,7 +763,7 @@
         var da = '', prevA = false;   // the 30-day average of each quarter of the day, as a thin dashed step line behind the price
         ser.forEach(function (p) { var a = avgOf(p); if (a === null) { prevA = false; return; } var x0 = X(Math.max(t0, p[0])); da += (prevA ? 'L' : 'M') + x0.toFixed(1) + ' ' + Y(a).toFixed(1) + 'L' + X(p[0] + sw).toFixed(1) + ' ' + Y(a).toFixed(1); prevA = true; });
         if (da) o += '<text class="pl-unit pl-avglab" x="' + (W - padR) + '" y="9" text-anchor="end">' + daText('- - 30-day avg', '- - 30 dages gns.') + '</text>';
-        o += axis + '<path class="pl-parea" d="' + d + 'L' + X(t1).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>' + (da ? '<path class="pl-avg" d="' + da + '"/>' : '') + ext;
+        o += axis + '<path class="pl-parea" d="' + d + 'L' + X(tPub).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'L' + X(t0).toFixed(1) + ' ' + Y(lo).toFixed(1) + 'Z"/><path class="pl-pline" d="' + d + '"/>' + (fd ? '<path class="pl-fline" d="' + fd + '"/>' + flab : '') + (da ? '<path class="pl-avg" d="' + da + '"/>' : '') + ext;
         var rows = [];
         items.forEach(function (it, i) {
             var y = top + i * pitch, cv = it.g.cost_curve, cmin = Infinity, cmax = 0;

@@ -105,7 +105,7 @@ try {
             break;
         case 'plug_profile':
             // The card picker's "Appliance profiles": typical run of each white good on a smart plug, mapped onto the hourly price (the same card get_plug_profile shows).
-            $res  = (new \App\Tools\GetPlugProfile(new \App\Home\PlugPower(), \App\Energy\PowerPrices::standard(), new \App\Home\PlugOwner()))->execute([], $userId);
+            $res  = (new \App\Tools\GetPlugProfile(new \App\Home\PlugPower(), \App\Energy\PowerPrices::standard(), new \App\Home\PlugOwner(), \App\Energy\SpotForecast::fromEnv()))->execute([], $userId);
             $card = $res['_render'] ?? null;
             if ($card === null) {
                 out(200, ['ok' => false, 'card' => null, 'error' => (string) ($res['error'] ?? $res['note'] ?? 'No appliance runs yet.')]);
