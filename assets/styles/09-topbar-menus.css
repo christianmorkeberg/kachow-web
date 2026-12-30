@@ -71,6 +71,9 @@ button.iconbtn.on {
     .composer-menu > summary,
     .composer .mic { padding: 0 9px; }
     #send { width: 40px; min-width: 40px; }
+    /* Typing a message: the leading buttons (＋, cards) and the voice button step aside so the field gets the whole row — a long message then takes fewer lines.
+       They are back as soon as the field is empty again (the placeholder shows). */
+    .composer:has(#input:not(:placeholder-shown)) :is(.composer-menu, #cardsBtn, #mic) { display: none; }
 }
 
 /* ---------- Email connect menu (topbar) ---------- */
