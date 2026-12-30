@@ -101,7 +101,7 @@
 
         var key = card.key || {};
         var tiles = el('div', 'lp-tiles');
-        [['Omsætning', key.omsaetning], ['Resultat', key.resultat], ['Egenkapital', key.egenkapital], ['Udestående', key.udestaaende]].forEach(function (t) {
+        [['Omsætning ekskl. moms', key.omsaetning], ['Resultat ekskl. moms', key.resultat], ['Egenkapital', key.egenkapital], ['Udestående inkl. moms', key.udestaaende]].forEach(function (t) {
             var d = el('div', 'lp-tile'); d.appendChild(el('div', 'lp-tile-k', t[0])); d.appendChild(el('div', 'lp-tile-v', money(t[1] || '0,00') + ' kr')); tiles.appendChild(d);
         });
         wrap.appendChild(tiles);
