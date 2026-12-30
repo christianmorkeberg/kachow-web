@@ -338,8 +338,8 @@
             var status = el('div', 'home-tile-sub');
             t._statusEl = status;                 // the CURRENT element: a redraw while a send is pending must not strand the answer
             function showTarget() { target.textContent = daText('set ', 'sat ') + (t.target_c != null ? Number(t.target_c).toFixed(1) : '–') + '°'; }
-            function step(d) {
-                var v = (t.target_c != null ? Number(t.target_c) : (t.current_c != null ? t.current_c : 20)) + d;
+            // v = the wanted target in °C: held to 4–30 in half degrees, shown at once, sent after a short pause (so a run of taps is one command)
+            function setTarget(v) {
                 t.target_c = Math.max(4, Math.min(30, Math.round(v * 2) / 2));
                 showTarget();
                 t.status = daText('sending…', 'sender…');
@@ -355,6 +355,30 @@
                     });
                 }, 900);
             }
+            function step(d) { setTarget((t.target_c != null ? Number(t.target_c) : (t.current_c != null ? t.current_c : 20)) + d); }
+            // Tap the number to TYPE a temperature (comma or point; Enter or leaving the field sets it, Escape cancels).
+            target.classList.add('is-editable');
+            target.addEventListener('click', function () {
+                if (target.querySelector('input')) return;
+                var inp = el('input', 'home-thermo-input');
+                inp.type = 'text'; inp.inputMode = 'decimal'; inp.maxLength = 5;
+                inp.setAttribute('aria-label', daText('Set temperature in °C', 'Sæt temperatur i °C'));
+                inp.value = t.target_c != null ? Number(t.target_c).toFixed(1) : '';
+                var done = false;
+                function finish(apply) {
+                    if (done) return;
+                    done = true;
+                    var v = parseFloat(String(inp.value).replace(',', '.'));
+                    showTarget();
+                    if (apply && isFinite(v) && v !== Number(t.target_c)) setTarget(v);   // unchanged: nothing is sent
+                }
+                inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') finish(false); });
+                inp.addEventListener('blur', function () { finish(true); });
+                target.textContent = '';
+                target.appendChild(inp);
+                target.appendChild(document.createTextNode('°'));
+                inp.focus(); inp.select();
+            });
             minus.addEventListener('click', function () { step(-0.5); });
             plus.addEventListener('click', function () { step(0.5); });
             ctl.appendChild(minus); ctl.appendChild(target); ctl.appendChild(plus);
