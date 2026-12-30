@@ -338,7 +338,9 @@ button.ghost:hover, a.badge:hover, button.badge:hover, .composer-menu > summary:
 .lp-scroll { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
 .lp-table { border-collapse: collapse; width: 100%; font-size: .82rem; }
 .lp-table th { position: sticky; top: 0; background: var(--bg, #fff); text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; opacity: .75; padding: 6px 8px; white-space: nowrap; border-bottom: 1px solid var(--line); }
-.lp-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.lp-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }   /* a date or a short text never breaks over two lines; the table scrolls sideways */
+.lp-table td.wrap { white-space: normal; min-width: 260px; }
+.lp-table th { white-space: nowrap; }
 .lp-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lp-table tr.lp-sum td { font-weight: 700; border-top: 1px solid currentColor; }
 .lp-note { font-size: .78rem; opacity: .7; margin: 8px 0; }

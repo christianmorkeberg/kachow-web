@@ -126,7 +126,7 @@
             sec.rows.forEach(function (r) {
                 var row = document.createElement('tr');
                 if (/^(I alt|Aktiver i alt|Passiver i alt|Gæld i alt|Udgifter i alt|Egenkapital$|Resultat før skat|Egenkapital 1\. januar|Beregnet egenkapital|Egenkapital i balancen|Difference)/.test(r[0]) || /^(Aktiver i alt|Passiver i alt|Gæld i alt|Egenkapital$)/.test(r[1] || '')) row.className = 'lp-sum';
-                r.forEach(function (c) { var isNum = /^-?\d+,\d\d$/.test(c); row.appendChild(el('td', isNum ? 'num' : null, isNum ? money(c) : c)); });
+                r.forEach(function (c) { var isNum = /^-?\d+,\d\d$/.test(c); row.appendChild(el('td', isNum ? 'num' : (c.length > 40 ? 'wrap' : null), isNum ? money(c) : c)); });   // dates and short text never break; only long free text wraps
                 tb.appendChild(row);
             });
             tbl.appendChild(tb); sc.appendChild(tbl); wrap.appendChild(sc);
