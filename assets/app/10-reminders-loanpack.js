@@ -106,7 +106,7 @@
         });
         wrap.appendChild(tiles);
 
-        var NAMES = { result: 'Resultat', balance: 'Balance', moms: 'Moms', customers: 'Kunder', invoices: 'Fakturaer', trial: 'Saldobalance', ledger: 'Kassekladde', budget: 'Budget' };
+        var NAMES = { result: 'Resultat', balance: 'Balance', equity: 'Egenkapital', moms: 'Moms', customers: 'Kunder', invoices: 'Fakturaer', trial: 'Saldobalance', ledger: 'Kassekladde' };
         var tabs = el('div', 'lp-tabs');
         card.sections.forEach(function (s) {
             var b = el('button', 'lp-tab' + (s.id === tab ? ' on' : ''), NAMES[s.id] || s.title); b.type = 'button';
@@ -125,7 +125,7 @@
             var tb = document.createElement('tbody');
             sec.rows.forEach(function (r) {
                 var row = document.createElement('tr');
-                if (/^(I alt|Aktiver i alt|Passiver i alt|Gæld i alt|Udgifter i alt|Egenkapital$|Resultat før skat)/.test(r[0]) || /^(Aktiver i alt|Passiver i alt|Gæld i alt|Egenkapital$)/.test(r[1] || '')) row.className = 'lp-sum';
+                if (/^(I alt|Aktiver i alt|Passiver i alt|Gæld i alt|Udgifter i alt|Egenkapital$|Resultat før skat|Egenkapital 1\. januar|Beregnet egenkapital|Egenkapital i balancen|Difference)/.test(r[0]) || /^(Aktiver i alt|Passiver i alt|Gæld i alt|Egenkapital$)/.test(r[1] || '')) row.className = 'lp-sum';
                 r.forEach(function (c) { var isNum = /^-?\d+,\d\d$/.test(c); row.appendChild(el('td', isNum ? 'num' : null, isNum ? money(c) : c)); });
                 tb.appendChild(row);
             });
