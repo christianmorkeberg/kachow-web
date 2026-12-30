@@ -161,7 +161,7 @@
         }
 
         var acts = el('div', 'lp-acts');
-        [['PDF', card.pdf_url, 'file-down'], ['CSV', card.csv_url], [daText('Receipts ZIP', 'Bilag (ZIP)'), card.zip_url]].forEach(function (a) {
+        [['PDF', card.pdf_url, 'file-down'], ['Excel', card.xlsx_url]].forEach(function (a) {
             var b = el('button', 'ep-btn' + (a[0] === 'PDF' ? ' is-main' : ''), a[0]); b.type = 'button';
             if (a[0] === 'PDF') setIconText(b, 'file-down', 'PDF');
             b.addEventListener('click', function () { downloadUrl(a[1]); });

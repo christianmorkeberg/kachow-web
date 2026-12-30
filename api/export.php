@@ -5,8 +5,8 @@ declare(strict_types=1);
 /**
  * Export of what a read tool returns (authenticated session) — the link export_data hands out.
  *
- *   GET ?spec=<json: source, args, layout, columns, title, customer, round, lang, …>&format=pdf|csv|html
- *     → pdf and csv download as files (csv: semicolon, UTF-8 BOM); html is the printable page (embed=1: for the preview card).
+ *   GET ?spec=<json: source, args, layout, columns, title, customer, round, lang, …>&format=pdf|csv|xlsx|html
+ *     → pdf, csv and xlsx (Excel) download as files (csv: semicolon, UTF-8 BOM); html is the printable page (embed=1: for the preview card).
  * The spec is re-run as the logged-in user when the link is opened; only whitelisted read tools run (ExportData::SOURCES).
  */
 
@@ -48,7 +48,7 @@ if (isset($built['error'])) {
     exit;
 }
 
-$format = in_array($_GET['format'] ?? 'html', ['csv', 'pdf'], true) ? (string) $_GET['format'] : 'html';
+$format = in_array($_GET['format'] ?? 'html', ['csv', 'pdf', 'xlsx'], true) ? (string) $_GET['format'] : 'html';
 // embed=1: the page inside a card — no print button, tighter padding.
 $person = (string) (($users->findById($userId)['name'] ?? '') ?: '');
 $file   = ExportPage::render($built, $spec, $format, $person);

@@ -26,20 +26,16 @@
         open.rel = 'noopener';
         setIconText(open, 'file-text', daText('Open', 'Åbn'));
         actions.appendChild(open);
-        var csv = document.createElement('button');
-        csv.type = 'button';
-        csv.className = 'ep-btn';
-        csv.textContent = 'CSV';
-        csv.addEventListener('click', function () { downloadUrl(card.csv_url); });
-        actions.appendChild(csv);
-        if (card.zip_url) {
-            var zip = document.createElement('button');
-            zip.type = 'button';
-            zip.className = 'ep-btn';
-            zip.textContent = daText('Receipts ZIP', 'Bilag (ZIP)');
-            zip.addEventListener('click', function () { downloadUrl(card.zip_url); });
-            actions.appendChild(zip);
-        }
+        // A whole statement pack: PDF + Excel. A single table: also CSV.
+        [['Excel', card.xlsx_url], ['CSV', card.csv_url]].forEach(function (f) {
+            if (!f[1]) return;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ep-btn';
+            btn.textContent = f[0];
+            btn.addEventListener('click', function () { downloadUrl(f[1]); });
+            actions.appendChild(btn);
+        });
         head.appendChild(actions);
         wrap.appendChild(head);
         if (card.summary) {
