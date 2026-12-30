@@ -157,7 +157,6 @@
                 lpFetch(wrap, '/api/loanpack.php', { year: card.year, action: 'set_item', kind: kind.value, label: label.value, amount: amount.value });
             });
             wrap.appendChild(form);
-            wrap.appendChild(el('div', 'lp-note', daText('Equipment, loans or a stated bank balance (label "Bank") — things the books cannot know. Valid from the date shown until you change it.', 'Udstyr, lån eller en oplyst banksaldo (navn "Bank") — det bøgerne ikke kan vide. Gælder fra datoen indtil du ændrer det.')));
         }
 
         var acts = el('div', 'lp-acts');
