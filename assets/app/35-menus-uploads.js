@@ -85,6 +85,18 @@
         window.addEventListener('resize', function () { if (!sheet.hidden) place(); });
     })();
 
+    // ---------- While typing on a phone the ＋ / cards / mic buttons step aside (CSS); this little chevron brings them back and puts them away again ----------
+    (function initComposerMore() {
+        var comp = document.getElementById('composer'), more = document.getElementById('composerMore'), field = document.getElementById('input');
+        if (!comp || !more || !field) return;
+        function set(on) { comp.classList.toggle('more', on); more.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+        more.addEventListener('pointerdown', function (e) { e.preventDefault(); });   // keep the keyboard up and the cursor where it was
+        more.addEventListener('click', function () { set(!comp.classList.contains('more')); });
+        // Start over each time: an emptied field (or a sent message) is back to the normal row.
+        field.addEventListener('input', function () { if (field.value === '') set(false); });
+        comp.addEventListener('submit', function () { setTimeout(function () { if (field.value === '') set(false); }, 0); });
+    })();
+
     // ---------- Composer overflow menu (＋ → New chat / Add receipt) ----------
     (function initComposerMenu() {
         var menu = document.getElementById('composerMenu');

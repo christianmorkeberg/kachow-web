@@ -71,10 +71,14 @@ button.iconbtn.on {
     .composer-menu > summary,
     .composer .mic { padding: 0 9px; }
     #send { width: 40px; min-width: 40px; }
-    /* Typing a message: the leading buttons (＋, cards) and the voice button step aside so the field gets the whole row — a long message then takes fewer lines.
-       They are back as soon as the field is empty again (the placeholder shows). */
-    .composer:has(#input:not(:placeholder-shown)) :is(.composer-menu, #cardsBtn, #mic) { display: none; }
+    /* Typing a message: the leading buttons (＋, cards) and the voice button step aside so the field gets the whole row — a long message then takes fewer lines. A small
+       chevron (#composerMore) takes their place and brings them back (class .more on the form, set in 35-menus-uploads.js); an empty field shows the normal row. */
+    .composer:has(#input:not(:placeholder-shown)):not(.more) :is(.composer-menu, #cardsBtn, #mic) { display: none; }
+    .composer:has(#input:not(:placeholder-shown)) .composer-more { display: inline-flex; }
+    .composer.more .composer-more { transform: rotate(180deg); }
 }
+
+.composer-more { display: none; align-items: center; justify-content: center; flex: none; width: 28px; min-width: 28px; padding: 0; color: var(--muted); }
 
 /* ---------- Email connect menu (topbar) ---------- */
 .email-menu { position: relative; }
